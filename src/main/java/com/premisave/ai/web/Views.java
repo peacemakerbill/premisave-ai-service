@@ -160,7 +160,7 @@ public final class Views {
         if (n.isObject()) {
             ObjectNode out = Js.object();
             for (Map.Entry<String, JsonNode> e : n.properties()) {
-                if (SECRET_KEY.matcher(e.getKey()).find() && !e.getValue().isContainerNode() && !Text.blank(Js.str(e.getValue()))) {
+                if (SECRET_KEY.matcher(e.getKey()).find() && !e.getValue().isContainer() && !Text.blank(Js.str(e.getValue()))) {
                     out.put(e.getKey(), "••••");
                 } else {
                     out.set(e.getKey(), redact(e.getValue()));

@@ -1,6 +1,7 @@
 package com.premisave.ai.llm;
 
 /** A provider could not answer. [kind] says why, so the router can decide whether another provider is worth trying. */
+@SuppressWarnings("serial")
 public class LlmException extends RuntimeException {
 
     public enum Kind { NO_KEY, AUTH, RATE_LIMIT, SERVER, NETWORK, BAD_REQUEST }

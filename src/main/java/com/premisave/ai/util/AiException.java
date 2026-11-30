@@ -1,6 +1,7 @@
 package com.premisave.ai.util;
 
 /** An error with an HTTP status and a message that is safe to show the person. */
+@SuppressWarnings("serial")
 public class AiException extends RuntimeException {
 
     private final int status;

@@ -1,0 +1,240 @@
+{
+  "properties": [
+    {
+      "name": "ai.jwt.secret",
+      "type": "java.lang.String",
+      "description": "The secret that signs Premisave account tokens. It must be the same JWT_SECRET the auth service uses, or the agent cannot tell who is signed in."
+    },
+    {
+      "name": "ai.developer-jwt.secret",
+      "type": "java.lang.String",
+      "description": "The secret that signs developer account tokens. It must be the same DEVELOPER_JWT_SECRET the developer service uses."
+    },
+    {
+      "name": "ai.developer-jwt.issuer",
+      "type": "java.lang.String",
+      "description": "The issuer written into developer account tokens.",
+      "defaultValue": "premisave-developer"
+    },
+    {
+      "name": "ai.admin-roles",
+      "type": "java.lang.String",
+      "description": "Roles, separated by commas, that may open the AI settings and the audit trail.",
+      "defaultValue": "ADMIN"
+    },
+    {
+      "name": "ai.encryption-key",
+      "type": "java.lang.String",
+      "description": "Key used to keep API keys saved from the app unreadable in the database. Falls back to the JWT secret when empty."
+    },
+    {
+      "name": "ai.cors.allowed-origins",
+      "type": "java.lang.String",
+      "description": "Browser origins allowed to call the service, separated by commas. * allows every origin.",
+      "defaultValue": "*"
+    },
+    {
+      "name": "ai.catalog-dir",
+      "type": "java.lang.String",
+      "description": "A folder with newer endpoint files made by tool/scan_services.py. Leave empty to use the files built into the jar."
+    },
+    {
+      "name": "ai.services.auth.url",
+      "type": "java.lang.String",
+      "description": "Address of the auth service.",
+      "defaultValue": "http://localhost:8080"
+    },
+    {
+      "name": "ai.services.messenger.url",
+      "type": "java.lang.String",
+      "description": "Address of the messenger service.",
+      "defaultValue": "http://localhost:8081"
+    },
+    {
+      "name": "ai.services.listing.url",
+      "type": "java.lang.String",
+      "description": "Address of the listing service.",
+      "defaultValue": "http://localhost:8082"
+    },
+    {
+      "name": "ai.services.wallet.url",
+      "type": "java.lang.String",
+      "description": "Address of the wallet service.",
+      "defaultValue": "http://localhost:8084"
+    },
+    {
+      "name": "ai.services.property.url",
+      "type": "java.lang.String",
+      "description": "Address of the property management service.",
+      "defaultValue": "http://localhost:8085"
+    },
+    {
+      "name": "ai.services.c2b.url",
+      "type": "java.lang.String",
+      "description": "Address of the C2B Hakikisha service.",
+      "defaultValue": "http://localhost:8090"
+    },
+    {
+      "name": "ai.services.developer.url",
+      "type": "java.lang.String",
+      "description": "Address of the developer service.",
+      "defaultValue": "http://localhost:8091"
+    },
+    {
+      "name": "ai.provider",
+      "type": "java.lang.String",
+      "description": "The AI provider used for chats: ANTHROPIC, DEEPSEEK or OPENAI. An administrator can change it in the app.",
+      "defaultValue": "ANTHROPIC"
+    },
+    {
+      "name": "ai.fallback",
+      "type": "java.lang.Boolean",
+      "description": "Try another provider that has a key when the chosen one fails.",
+      "defaultValue": false
+    },
+    {
+      "name": "ai.anthropic.api-key",
+      "type": "java.lang.String",
+      "description": "Claude API key. Never logged and never shown in full."
+    },
+    {
+      "name": "ai.anthropic.model",
+      "type": "java.lang.String",
+      "description": "The Claude model to use.",
+      "defaultValue": "claude-sonnet-5-5"
+    },
+    {
+      "name": "ai.anthropic.base-url",
+      "type": "java.lang.String",
+      "description": "Address of the Claude API. Change only to use a proxy.",
+      "defaultValue": "https://api.anthropic.com"
+    },
+    {
+      "name": "ai.deepseek.api-key",
+      "type": "java.lang.String",
+      "description": "DeepSeek API key. Never logged and never shown in full."
+    },
+    {
+      "name": "ai.deepseek.model",
+      "type": "java.lang.String",
+      "description": "The DeepSeek model to use.",
+      "defaultValue": "deepseek-v4-pro"
+    },
+    {
+      "name": "ai.deepseek.base-url",
+      "type": "java.lang.String",
+      "description": "Address of the DeepSeek API. Change only to use a proxy.",
+      "defaultValue": "https://api.deepseek.com"
+    },
+    {
+      "name": "ai.openai.api-key",
+      "type": "java.lang.String",
+      "description": "OpenAI API key. Never logged and never shown in full."
+    },
+    {
+      "name": "ai.openai.model",
+      "type": "java.lang.String",
+      "description": "The OpenAI model to use.",
+      "defaultValue": "gpt-6.2-sol"
+    },
+    {
+      "name": "ai.openai.base-url",
+      "type": "java.lang.String",
+      "description": "Address of the OpenAI API, or of any OpenAI compatible server.",
+      "defaultValue": "https://api.openai.com/v1"
+    },
+    {
+      "name": "ai.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Switch Premisave AI on or off for everyone.",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.confirm-mode",
+      "type": "java.lang.String",
+      "description": "WRITES asks before anything that changes data. SENSITIVE asks only before money, deletes and emails. MONEY_ONLY asks only before money moves and emails go out. Money and emails always ask.",
+      "defaultValue": "WRITES"
+    },
+    {
+      "name": "ai.instructions",
+      "type": "java.lang.String",
+      "description": "Extra instructions added to what the agent is told on every chat."
+    },
+    {
+      "name": "ai.max-steps",
+      "type": "java.lang.Integer",
+      "description": "How many actions the agent may take to answer one message.",
+      "defaultValue": 12
+    },
+    {
+      "name": "ai.max-tokens",
+      "type": "java.lang.Integer",
+      "description": "The most words the model may write in one answer step, counted in tokens.",
+      "defaultValue": 4096
+    },
+    {
+      "name": "ai.temperature",
+      "type": "java.lang.Double",
+      "description": "How varied the answers are, from 0 to 2. Leave empty to use the provider default."
+    },
+    {
+      "name": "ai.history-messages",
+      "type": "java.lang.Integer",
+      "description": "How many earlier messages of a chat the model sees.",
+      "defaultValue": 40
+    },
+    {
+      "name": "ai.result-max-chars",
+      "type": "java.lang.Integer",
+      "description": "The most characters of a service answer given to the model. Longer answers are cut.",
+      "defaultValue": 12000
+    },
+    {
+      "name": "ai.rate-limit-per-minute",
+      "type": "java.lang.Integer",
+      "description": "The most messages one person may send in a minute.",
+      "defaultValue": 30
+    },
+    {
+      "name": "ai.timezone",
+      "type": "java.lang.String",
+      "description": "The time zone used when a person does not send one.",
+      "defaultValue": "Africa/Nairobi"
+    },
+    {
+      "name": "ai.allow-money",
+      "type": "java.lang.Boolean",
+      "description": "Let the agent move money, when the person approves. Off blocks every payment and transfer.",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.tool.call-api",
+      "type": "java.lang.Boolean",
+      "description": "Let the agent call the Premisave services.",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.tool.send-email",
+      "type": "java.lang.Boolean",
+      "description": "Let the agent send email.",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.tool.reports",
+      "type": "java.lang.Boolean",
+      "description": "Let the agent write reports.",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.email.allowed-domains",
+      "type": "java.lang.String",
+      "description": "Email domains the agent may write to, separated by commas. Leave empty to allow any."
+    },
+    {
+      "name": "ai.blocked-paths",
+      "type": "java.lang.String",
+      "description": "Paths the agent may never call, whoever asks. * is one part of a path and ** is anything.",
+      "defaultValue": "/auth/signin,/auth/signup,/auth/logout,/auth/refresh,/auth/google,/auth/facebook,/auth/github,/auth/change-password,/auth/forgot-password,/auth/reset-password,/profile/change-password,/admin/users/reset-password/*,/admin/users/update-password/*,/security/**,/internal/**,/**/admin/settings,/**/admin/settings/**,/admin/storage-settings,/admin/storage-settings/**,/api/storage-settings/**,/admin/listings/settings,/platform/v1/settings,/platform/v1/settings/**,/**/webhook,/**/webhook/**,/**/callback,/**/callback/**,/payments/stk-callback,/payments/c2b-confirmation,/payments/c2b-validation,/payments/deduct,/payments/mpesa/**/result,/payments/mpesa/**/timeout,/payments/*/webhook,/payments/stripe/connect/webhook,/payments/commercial/rail/webhook/**,/**/test-token,/oauth2/**,/console/**,/api/v1/auth/**,/api/v1/me/logout,/api/v1/me/logout-all,/api/v1/me/password,/api/v1/admin/developers/*/password-reset,/actuator/**"
+    }
+  ]
+}

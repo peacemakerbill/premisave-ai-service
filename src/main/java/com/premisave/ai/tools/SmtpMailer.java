@@ -1,7 +1,6 @@
 package com.premisave.ai.tools;
 
 import jakarta.mail.internet.MimeMessage;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -17,7 +16,6 @@ public class SmtpMailer implements Mailer {
     private final Optional<JavaMailSender> sender;
     private final String username;
 
-    @Autowired
     SmtpMailer(Optional<JavaMailSender> sender, @Value("${spring.mail.username:}") String username) {
         this.sender = sender;
         this.username = username == null ? "" : username.trim();

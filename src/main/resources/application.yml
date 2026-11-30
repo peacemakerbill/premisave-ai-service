@@ -3,7 +3,10 @@
 
 server:
   port: ${SERVER_PORT:8092}
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        strategy: framework
   shutdown: graceful
 
 spring:
@@ -11,9 +14,11 @@ spring:
     name: premisave-ai-service
   config:
     import: optional:file:.env[.properties]
+  # Boot 4 keeps the connection under spring.mongodb. Only the Spring Data options stay under spring.data.mongodb.
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/premisave_ai}
   data:
     mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/premisave_ai}
       auto-index-creation: true
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
@@ -21,8 +26,11 @@ spring:
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     properties:
-      mail.smtp.auth: true
-      mail.smtp.starttls.enable: true
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
   servlet:
     multipart:
       max-file-size: 5MB
@@ -48,7 +56,7 @@ management:
 
 logging:
   level:
-    com.premisave.ai: ${LOG_LEVEL:INFO}
+    "[com.premisave.ai]": ${LOG_LEVEL:INFO}
 
 ai:
   # How the agent proves who a person is. These must be the same secrets the other services use.

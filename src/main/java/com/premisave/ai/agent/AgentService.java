@@ -20,8 +20,6 @@ import com.premisave.ai.util.AiException;
 import com.premisave.ai.util.Ids;
 import com.premisave.ai.util.Text;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -42,8 +40,6 @@ import java.util.concurrent.Executor;
  */
 @Service
 public class AgentService {
-
-    private static final Logger log = LoggerFactory.getLogger(AgentService.class);
 
     static final int MAX_TEXT = 20_000;
     static final int MAX_ATTACHMENTS = 6;

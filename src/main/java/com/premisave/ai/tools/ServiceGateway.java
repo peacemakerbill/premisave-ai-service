@@ -27,6 +27,7 @@ public class ServiceGateway {
     }
 
     /** Raised when a call could not be made at all (unknown service, no token, service down). */
+    @SuppressWarnings("serial")
     public static class GatewayException extends RuntimeException {
         public GatewayException(String message) {
             super(message);
