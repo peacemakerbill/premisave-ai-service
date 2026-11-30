@@ -1,0 +1,44 @@
+[
+ {
+  "service": "auth",
+  "summary": "Accounts, sign in, profiles, applications to become a home owner or technician, security, people search and administration.",
+  "auth": "premisave",
+  "endpoints": 162
+ },
+ {
+  "service": "messenger",
+  "summary": "Chats, groups, messages, statuses, calls and notifications.",
+  "auth": "premisave",
+  "endpoints": 143
+ },
+ {
+  "service": "listing",
+  "summary": "Property listings, search, bookings, interests, promotions and moderation.",
+  "auth": "premisave",
+  "endpoints": 79
+ },
+ {
+  "service": "wallet",
+  "summary": "Wallets, deposits, withdrawals, transfers, payments, M-Pesa, cards, statements and finance administration.",
+  "auth": "premisave",
+  "endpoints": 300
+ },
+ {
+  "service": "property",
+  "summary": "Properties, units, leases, tenants, rent, bills, maintenance, work orders, inspections, notices, technicians and reports.",
+  "auth": "premisave",
+  "endpoints": 140
+ },
+ {
+  "service": "c2b",
+  "summary": "M-Pesa name lookup for staff.",
+  "auth": "premisave",
+  "endpoints": 4
+ },
+ {
+  "service": "developer",
+  "summary": "Developer accounts, apps, API keys, businesses and transfers.",
+  "auth": "developer",
+  "endpoints": 85
+ }
+]

@@ -1,0 +1,120 @@
+# Premisave AI service. Every value can be set from .env (or the environment); names are in capitals with no SPRING_ prefix.
+# The settings an administrator saves in the app (provider, keys, models, rules) win over the values here until they press Reset.
+
+server:
+  port: ${SERVER_PORT:8092}
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+spring:
+  application:
+    name: premisave-ai-service
+  config:
+    import: optional:file:.env[.properties]
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/premisave_ai}
+      auto-index-creation: true
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
+
+logging:
+  level:
+    com.premisave.ai: ${LOG_LEVEL:INFO}
+
+ai:
+  # How the agent proves who a person is. These must be the same secrets the other services use.
+  jwt:
+    secret: ${JWT_SECRET:}
+  developer-jwt:
+    secret: ${DEVELOPER_JWT_SECRET:}
+    issuer: ${DEVELOPER_JWT_ISSUER:premisave-developer}
+  admin-roles: ${AI_ADMIN_ROLES:ADMIN}
+  # Used to keep API keys saved from the app unreadable in the database. Falls back to JWT_SECRET.
+  encryption-key: ${AI_ENCRYPTION_KEY:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
+  # A folder with newer endpoint files from tool/scan_services.py, or empty to use the ones built into the jar.
+  catalog-dir: ${AI_CATALOG_DIR:}
+
+  services:
+    auth:
+      url: ${AUTH_SERVICE_URL:http://localhost:8080}
+    messenger:
+      url: ${MESSENGER_SERVICE_URL:http://localhost:8081}
+    listing:
+      url: ${LISTING_SERVICE_URL:http://localhost:8082}
+    wallet:
+      url: ${WALLET_SERVICE_URL:http://localhost:8084}
+    property:
+      url: ${PROPERTY_SERVICE_URL:http://localhost:8085}
+    c2b:
+      url: ${C2B_SERVICE_URL:http://localhost:8090}
+    developer:
+      url: ${DEVELOPER_SERVICE_URL:http://localhost:8091}
+
+  # Provider and keys. Switch the provider here or from Settings in the admin dashboard.
+  provider: ${AI_PROVIDER:ANTHROPIC}
+  fallback: ${AI_FALLBACK:false}
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+  deepseek:
+    api-key: ${DEEPSEEK_API_KEY:}
+    model: ${DEEPSEEK_MODEL:deepseek-v4-pro}
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    model: ${OPENAI_MODEL:gpt-6.2-sol}
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+
+  enabled: ${AI_ENABLED:true}
+  confirm-mode: ${AI_CONFIRM_MODE:WRITES}
+  instructions: ${AI_INSTRUCTIONS:}
+  max-steps: ${AI_MAX_STEPS:12}
+  max-tokens: ${AI_MAX_TOKENS:4096}
+  temperature: ${AI_TEMPERATURE:}
+  history-messages: ${AI_HISTORY_MESSAGES:40}
+  result-max-chars: ${AI_RESULT_MAX_CHARS:12000}
+  rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:30}
+  timezone: ${AI_TIMEZONE:Africa/Nairobi}
+  allow-money: ${AI_ALLOW_MONEY:true}
+  tool:
+    call-api: ${AI_TOOL_CALL_API:true}
+    send-email: ${AI_TOOL_SEND_EMAIL:true}
+    reports: ${AI_TOOL_REPORTS:true}
+  email:
+    allowed-domains: ${AI_EMAIL_ALLOWED_DOMAINS:}
+
+  # Paths the agent may never call, whoever asks: sign in and passwords, sessions and devices, every service's internal and
+  # settings endpoints, webhooks and callbacks, test tokens. * is one part of a path, ** is anything.
+  blocked-paths: ${AI_BLOCKED_PATHS:/auth/signin,/auth/signup,/auth/logout,/auth/refresh,/auth/google,/auth/facebook,/auth/github,/auth/change-password,/auth/forgot-password,/auth/reset-password,/profile/change-password,/admin/users/reset-password/*,/admin/users/update-password/*,/security/**,/internal/**,/**/admin/settings,/**/admin/settings/**,/admin/storage-settings,/admin/storage-settings/**,/api/storage-settings/**,/admin/listings/settings,/platform/v1/settings,/platform/v1/settings/**,/**/webhook,/**/webhook/**,/**/callback,/**/callback/**,/payments/stk-callback,/payments/c2b-confirmation,/payments/c2b-validation,/payments/deduct,/payments/mpesa/**/result,/payments/mpesa/**/timeout,/payments/*/webhook,/payments/stripe/connect/webhook,/payments/commercial/rail/webhook/**,/**/test-token,/oauth2/**,/console/**,/api/v1/auth/**,/api/v1/me/logout,/api/v1/me/logout-all,/api/v1/me/password,/api/v1/admin/developers/*/password-reset,/actuator/**}

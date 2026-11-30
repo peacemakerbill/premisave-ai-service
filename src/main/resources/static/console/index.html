@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light dark">
+<title>Premisave AI Console</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+
+<main id="signin" class="signin" hidden>
+  <section class="signin-card">
+    <div class="brand"><img src="icon.svg" alt="" width="40" height="40"><div><h1>Premisave AI</h1><p>Console</p></div></div>
+    <p class="lead">Ask the agent to look something up, write a report, send an email or move money. It acts as you, with your own permissions.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab on" role="tab" data-mode="account" aria-selected="true">Premisave account</button>
+      <button class="tab" role="tab" data-mode="developer" aria-selected="false">Developer account</button>
+      <button class="tab" role="tab" data-mode="token" aria-selected="false">Paste a token</button>
+    </div>
+    <form id="signin-form" autocomplete="on">
+      <div id="signin-credentials">
+        <label>Email<input id="si-email" type="email" autocomplete="username" required></label>
+        <label>Password<input id="si-password" type="password" autocomplete="current-password" required></label>
+      </div>
+      <div id="signin-token" hidden>
+        <label>Access token<textarea id="si-token" rows="3" spellcheck="false" placeholder="Paste the JWT from the app or from /auth/signin"></textarea></label>
+      </div>
+      <details id="signin-dev" class="more">
+        <summary>Also connect a developer account</summary>
+        <label>Developer token<textarea id="si-devtoken" rows="2" spellcheck="false" placeholder="Optional. Lets the agent use the developer service too."></textarea></label>
+      </details>
+      <label class="check"><input id="si-keep" type="checkbox"> Keep me signed in on this device</label>
+      <p id="signin-error" class="error" role="alert" hidden></p>
+      <button class="primary wide" id="signin-go" type="submit">Sign in</button>
+    </form>
+    <p class="fine">Your password goes straight to the auth service. This console never stores it.</p>
+  </section>
+</main>
+
+<div id="app" class="app" hidden>
+  <aside id="sidebar" class="sidebar" aria-label="Conversations">
+    <div class="side-top">
+      <button id="new-chat" class="primary wide"><span class="plus">+</span> New chat</button>
+      <input id="chat-search" type="search" placeholder="Search chats" aria-label="Search chats">
+      <div class="side-tabs">
+        <button id="tab-active" class="chip on">Chats</button>
+        <button id="tab-archived" class="chip">Archived</button>
+      </div>
+    </div>
+    <ul id="chat-list" class="chat-list"></ul>
+    <div class="side-bottom">
+      <div id="who" class="who"></div>
+      <div class="side-actions">
+        <button id="btn-reports" class="ghost">Reports</button>
+        <button id="btn-catalog" class="ghost">Services</button>
+        <button id="btn-admin" class="ghost" hidden>Admin</button>
+        <button id="btn-theme" class="ghost" title="Light or dark" aria-label="Switch theme">Theme</button>
+        <button id="btn-signout" class="ghost">Sign out</button>
+      </div>
+    </div>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+
+  <section class="main">
+    <header class="top">
+      <button id="btn-menu" class="ghost menu" aria-label="Show chats">Chats</button>
+      <h2 id="chat-title" class="title" tabindex="0" title="Click to rename">New chat</h2>
+      <span id="provider-badge" class="badge" title="The model answering"></span>
+      <span id="run-badge" class="badge run" hidden></span>
+    </header>
+
+    <div id="notice" class="notice" hidden></div>
+
+    <div id="scroller" class="scroller">
+      <div id="empty" class="empty">
+        <img src="icon.svg" alt="" width="56" height="56">
+        <h3>What can I do for you?</h3>
+        <p>I can read and change things across Premisave, as you.</p>
+        <div id="starters" class="starters"></div>
+      </div>
+      <div id="thread" class="thread" aria-live="polite"></div>
+    </div>
+
+    <footer class="composer-wrap">
+      <div id="popup" class="popup" hidden role="listbox"></div>
+      <div id="attached" class="attached"></div>
+      <div class="composer" id="composer">
+        <button id="btn-attach" class="icon" title="Attach a picture or a text file" aria-label="Attach a file">+</button>
+        <input id="file" type="file" hidden multiple accept="image/png,image/jpeg,image/gif,image/webp,.txt,.md,.csv,.tsv,.json,.xml,.html,.log,.yml,.yaml,.sql">
+        <textarea id="input" rows="1" placeholder="Message Premisave AI. @ to tag, / for commands" aria-label="Message"></textarea>
+        <button id="btn-send" class="primary send" aria-label="Send">Send</button>
+        <button id="btn-stop" class="danger send" aria-label="Stop" hidden>Stop</button>
+      </div>
+      <p class="fine center">Premisave AI can make mistakes. Changes, money and emails always show you an approval card first.</p>
+    </footer>
+  </section>
+</div>
+
+<div id="modal-root"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="md.js"></script>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

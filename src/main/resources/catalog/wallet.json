@@ -1,0 +1,5392 @@
+{
+ "service": "wallet",
+ "summary": "Wallets, deposits, withdrawals, transfers, payments, M-Pesa, cards, statements and finance administration.",
+ "auth": "premisave",
+ "endpoints": [
+  {
+   "method": "POST",
+   "path": "/",
+   "controller": "MpesaCallbackController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/exchange-rates",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminExchangeRateController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/exchange-rates/fetch",
+   "summary": "Fetches EVERY available rate for the given base currency directly from Frankfurter in one call and saves all of them — the array comes from Frankfurter itself, no manual entry possible anymore. No request body — base is a query parameter.",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "base",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "AdminExchangeRateController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/finance/deposits",
+   "summary": "userId/status/provider/fromDate/toDate all optional — omitting all of them returns the same full, unfiltered result as before this filtering was added. GET /admin/finance/deposits?status=SUCCESS&provider=STRIPE&fromDate=2026-08-01&toDate=2026-08-21",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "DepositStatus",
+     "required": false
+    },
+    {
+     "name": "provider",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "AdminFinanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/finance/disbursements",
+   "summary": "userId/status/provider/fromDate/toDate all optional — omitting all of them returns the same full, unfiltered result as before this filtering was added. GET /admin/finance/disbursements?status=FAILED&provider=MPESA&fromDate=2026-08-01&toDate=2026-08-21",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "DisbursementStatus",
+     "required": false
+    },
+    {
+     "name": "provider",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "AdminFinanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/finance/ledger",
+   "summary": "The company profit/loss ledger — every commission entry recorded from transfers and gateway disbursements since this system existed, previously visible only via direct MongoDB query. userId/type/fromDate/toDate all optional — omitting all of them returns the same full, unfiltered result as before th",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "type",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "AdminFinanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/finance/payments",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminFinanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/finance/reports/balance-overview",
+   "summary": "Detailed platform balance snapshot — total/active/frozen balances, provider-linkage adoption counts, all-time commission revenue, and the top N wallets by balance. topN defaults to 10 if omitted.",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "topN",
+     "type": "integer",
+     "required": false,
+     "default": "10"
+    }
+   ],
+   "controller": "AdminFinanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/finance/reports/daily",
+   "summary": "Comprehensive daily financial report — built fresh against every entity from tonight's work (Deposit/Disbursement/Transfer/Payment/ CompanyLedgerEntry), not an extension of AdminWalletController's existing getDailyReport, whose real implementation was never seen in this session. Deliberately a diffe",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "date",
+     "type": "date",
+     "required": true
+    }
+   ],
+   "controller": "AdminFinanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/finance/reports/summary",
+   "summary": "All-time platform summary — total volume ever processed across every entity, status breakdowns, provider breakdowns, and all-time commission revenue. Distinct in scope from the daily report (one day) and balance overview (current wallet state).",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminFinanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/finance/transfers",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminFinanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/gateway-balances",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "ProviderBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/gateway-balances/flutterwave",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "ProviderBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/gateway-balances/mpesa",
+   "summary": "Submits an M-Pesa Account Balance query — does NOT return an actual balance in this response. See class javadoc and ProviderBalanceService.getMpesaBalance for why.",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "ProviderBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/gateway-balances/nowpayments",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "ProviderBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/gateway-balances/paypal",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "ProviderBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/gateway-balances/saved",
+   "summary": "The latest saved check for each provider — \"what do we currently believe our balance is, and when did we last actually check\" — with no live gateway call involved. A provider never checked yet simply doesn't appear.",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "ProviderBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/gateway-balances/saved/{provider}",
+   "summary": "Full history of every check ever performed for one provider — genuinely useful for spotting a sudden balance drop or confirming a top-up landed, not just \"the current number.\" Wrapped in PagedModel explicitly, not returned as a raw Page — same PageImpl serialization fix confirmed necessary in this a",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "provider"
+   ],
+   "controller": "ProviderBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/gateway-balances/stripe",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "ProviderBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/merchant-applications",
+   "query": [
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "merchantNumber",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "applicationId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/merchant-applications/{applicationId}",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/merchant-applications/{applicationId}/approve",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/merchant-applications/{applicationId}/documents/{documentId}/content",
+   "pathVariables": [
+    "applicationId",
+    "documentId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/merchant-applications/{applicationId}/documents/{documentId}/verdict",
+   "pathVariables": [
+    "applicationId",
+    "documentId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/merchant-applications/{applicationId}/notes",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/merchant-applications/{applicationId}/reject",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/merchant-applications/{applicationId}/reopen",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/merchant-applications/{applicationId}/return",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/merchant-applications/{applicationId}/start-review",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "AdminMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/reconciliation/deposits/{depositId}/approve",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "depositId"
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/reconciliation/deposits/{depositId}/reject",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "depositId"
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/reconciliation/disbursements/{disbursementId}/approve",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "disbursementId"
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/reconciliation/disbursements/{disbursementId}/reject",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "disbursementId"
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/reconciliation/failed",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "days",
+     "type": "integer",
+     "required": false,
+     "default": "30"
+    }
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/reconciliation/mpesa-operations",
+   "summary": "Admin-only: every M-Pesa operation (Account Balance, Transaction Status, Reversal, B2Pochi) ever recorded, paginated — the actual \"fetch all M-Pesa operations from the DB\" this was built for. Previously only /pending existed, which mixes M-Pesa operations in with pending Deposits/Disbursements/Trans",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "type",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/reconciliation/mpesa-operations/{operationId}/approve-reversal",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "operationId"
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/reconciliation/mpesa-operations/{operationId}/close",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "operationId"
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/reconciliation/mpesa-operations/{operationId}/reject-reversal",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "operationId"
+   ],
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/reconciliation/pending",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminReconciliationController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/settings",
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/adjustments",
+   "summary": "Every manual adjustment (credit and debit), optionally filtered to one user via ?userId=. Wrapped in PagedModel explicitly, not returned as a raw Page — confirmed necessary in this app via a real redeploy (see AdminFinanceController's javadoc for the full \"Serializing PageImpl instances as-is is not",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/b2b/pay",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "body": {
+    "type": "MpesaB2BRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "receiverShortcode",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "commandId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "accountReference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "remarks",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "verifyRecipient",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "receiverIdentifierTypeForVerification",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/b2b/query-org-info",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "body": {
+    "type": "QueryOrgInfoRequest",
+    "fields": [
+     {
+      "name": "identifierType",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "identifier",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/callbacks",
+   "summary": "Newest first. All filters are optional: provider (MPESA, STRIPE...), kind (C2B_CONFIRMATION...), outcome, source (PROVIDER or SIMULATED), q (a word in the summary, such as a receipt number or phone number) and since (an instant, for example 2026-11-28T10:15:00Z, so a screen can ask only for what arr",
+   "query": [
+    {
+     "name": "provider",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "kind",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "outcome",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "source",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "q",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "since",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "AdminCallbackController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/callbacks/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminCallbackController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/disbursements/pending",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/environment",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/mpesa/b2pochi/pay",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "body": {
+    "type": "B2PochiRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "remarks",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "occasion",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/mpesa/balance/query",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/mpesa/operations/{conversationId}",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "conversationId"
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/mpesa/pull/query",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "body": {
+    "type": "PullTransactionQueryRequest",
+    "fields": [
+     {
+      "name": "startDate",
+      "type": "datetime",
+      "required": false
+     },
+     {
+      "name": "endDate",
+      "type": "datetime",
+      "required": false
+     },
+     {
+      "name": "offsetValue",
+      "type": "integer",
+      "required": false
+     }
+    ]
+   },
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/mpesa/pull/register",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/mpesa/reversal",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "body": {
+    "type": "MpesaReversalRequest",
+    "fields": [
+     {
+      "name": "transactionId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "remarks",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/mpesa/transaction-status/query",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "body": {
+    "type": "TransactionStatusRequest",
+    "fields": [
+     {
+      "name": "transactionId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originalConversationId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "remarks",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "occasion",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/reports/balance-overview",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/reports/daily",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "date",
+     "type": "date",
+     "required": true
+    }
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/reports/summary",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/transactions",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "type",
+     "type": "TransactionType",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "TransactionStatus",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/transactions/{transactionId}",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "transactionId"
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/wallets",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/wallets/search",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "query": [
+    {
+     "name": "query",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/wallets/{userId}",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/wallets/{userId}/credit",
+   "summary": "Now takes Authentication (previously didn't at all) — resolved as performedBy and passed through to AdminWalletService.creditWallet, which records it on the new ManualAdjustment entity. reference in the request body is accepted but ignored — see ManualAdjustmentRequest's javadoc for why: the server ",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wallet/wallets/{userId}/debit",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/wallet/wallets/{userId}/freeze",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/wallet/wallets/{userId}/unfreeze",
+   "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "AdminWalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/deposits/history",
+   "summary": "Every deposit for the authenticated user, across all five providers, newest first. All four query params are optional — omitting all of them returns the same full history as before this filtering was added. GET /deposits/history?status=SUCCESS&provider=STRIPE&fromDate=2026-08-01&toDate=2026-08-18",
+   "query": [
+    {
+     "name": "status",
+     "type": "DepositStatus",
+     "required": false
+    },
+    {
+     "name": "provider",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "DepositController"
+  },
+  {
+   "method": "POST",
+   "path": "/disbursements",
+   "body": {
+    "type": "DisbursementRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "destination",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "provider",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "remarks",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "flutterwaveAccountBank",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "flutterwaveAccountNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "flutterwaveTransferType",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "flutterwaveBeneficiaryName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "nowPaymentsCurrency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "nowPaymentsPriceCurrency",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "DisbursementController"
+  },
+  {
+   "method": "POST",
+   "path": "/disbursements/b2pochi",
+   "summary": "Withdraws from the caller's own Premisave wallet directly into their own Pochi la Biashara business account (CommandID BusinessPayToPochi) instead of their main M-Pesa balance. Same as the generic POST /disbursements above — checks wallet exists/not frozen/sufficient balance, debits the wallet up fr",
+   "body": {
+    "type": "B2PochiRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "remarks",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "occasion",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "DisbursementController"
+  },
+  {
+   "method": "GET",
+   "path": "/disbursements/history",
+   "summary": "Every disbursement for the authenticated user, across all five providers, newest first. Naturally excludes admin-initiated B2B/B2C top-up records without any extra filtering — those are stored under the initiating admin's own userId, not any customer's, so a regular user querying their own history w",
+   "query": [
+    {
+     "name": "status",
+     "type": "DisbursementStatus",
+     "required": false
+    },
+    {
+     "name": "provider",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "DisbursementController"
+  },
+  {
+   "method": "POST",
+   "path": "/disbursements/nowpayments/{disbursementId}/verify",
+   "summary": "Submits the 2FA code for a NOWPayments disbursement created via the generic POST /disbursements above (provider=NOWPAYMENTS) — the step that actually makes NOWPayments start processing the payout. Per NOWPayments' own support docs, a disbursement created but never verified is automatically rejected ",
+   "pathVariables": [
+    "disbursementId"
+   ],
+   "controller": "DisbursementController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/accounts",
+   "summary": "The wallet-owner directory another Premisave service (e.g. property-service) can page through — name, phone numbers (M-Pesa/Pochi), PayPal email, and payment-method linkage status for every account, without each caller needing its own separate lookups against auth-service for everything except the n",
+   "controller": "InternalController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/apps/{appId}/context",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "CommercialAppContextController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/c2b/register-urls",
+   "controller": "C2bAdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/c2b/unmatched",
+   "controller": "C2bAdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/developers",
+   "summary": "q is matched anywhere in the email, username, full name or company name, or against the developer id exactly. status narrows the list to PENDING, ACTIVE or DISABLED accounts. Newest accounts come first.",
+   "query": [
+    {
+     "name": "q",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "CommercialDeveloperController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/developers/status",
+   "summary": "Tells the screen whether developers can be searched right now, so it can show a notice before anyone types. Always answers 200: data.online says whether the developer service is up and accepted the wallet's key, data.state is ONLINE, OFFLINE, TIMEOUT, REJECTED, ERROR or NOT_CONFIGURED, and data.mess",
+   "controller": "CommercialDeveloperController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/merchants",
+   "query": [
+    {
+     "name": "developerAccountId",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "CommercialMerchantController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/merchants",
+   "body": {
+    "type": "CreateMerchantRequest",
+    "fields": [
+     {
+      "name": "developerAccountId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "businessName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "displayName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "contactEmail",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "contactPhone",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "defaultCurrency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "requestedMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialMerchantController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/merchants/by-number/{merchantNumber}",
+   "pathVariables": [
+    "merchantNumber"
+   ],
+   "controller": "CommercialMerchantController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/merchants/search",
+   "query": [
+    {
+     "name": "q",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "limit",
+     "type": "integer",
+     "required": false,
+     "default": "10"
+    }
+   ],
+   "controller": "CommercialMerchantController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/merchants/{merchantId}",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "controller": "CommercialMerchantController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/application",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "controller": "CommercialOnboardingController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/application",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "controller": "CommercialOnboardingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/application",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "body": {
+    "type": "OnboardingFormRequest",
+    "fields": [
+     {
+      "name": "businessType",
+      "type": "BusinessType",
+      "required": false
+     },
+     {
+      "name": "registeredName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "tradingName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "registrationNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "taxPin",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "city",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "physicalAddress",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "website",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "industry",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "businessDescription",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "expectedMonthlyVolumeUsd",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "contactName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "contactEmail",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "contactPhone",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "directors",
+      "type": "List<DirectorDto>",
+      "required": false
+     },
+     {
+      "name": "walletAccountNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "onBehalf",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "applicantRole",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialOnboardingController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/application/documents",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "body": {
+    "type": "UploadDocumentRequest",
+    "fields": [
+     {
+      "name": "type",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "fileName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "contentType",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "contentBase64",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "CommercialOnboardingController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/application/documents/{documentId}",
+   "pathVariables": [
+    "merchantId",
+    "documentId"
+   ],
+   "controller": "CommercialOnboardingController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/application/documents/{documentId}/content",
+   "pathVariables": [
+    "merchantId",
+    "documentId"
+   ],
+   "controller": "CommercialOnboardingController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/application/submit",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "body": {
+    "type": "SubmitApplicationRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "responses",
+      "type": "List<ItemResponse>",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialOnboardingController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/application/timeline",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "controller": "CommercialOnboardingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/config",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "controller": "CommercialMerchantController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/merchants/{merchantId}/status",
+   "pathVariables": [
+    "merchantId"
+   ],
+   "controller": "CommercialMerchantController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/onboarding/applications",
+   "query": [
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "merchantNumber",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "applicationId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/approve",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/documents/{documentId}/content",
+   "pathVariables": [
+    "applicationId",
+    "documentId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/documents/{documentId}/verdict",
+   "pathVariables": [
+    "applicationId",
+    "documentId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/notes",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/reject",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/reopen",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/return",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/start-review",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/onboarding/applications/{applicationId}/timeline",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "CommercialOnboardingStaffController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/wallets/resolve",
+   "query": [
+    {
+     "name": "reference",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "CommercialWalletLookupController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "country",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "currency",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "direction",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialCapabilityController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}",
+   "pathVariables": [
+    "env"
+   ],
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/balance",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "currency",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialSettlementController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/balance/credit",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreditRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/beneficiaries/checks/{checkId}",
+   "pathVariables": [
+    "env",
+    "checkId"
+   ],
+   "controller": "CommercialBeneficiaryController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/beneficiaries/lookup-account",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "LookupAccountRequest",
+    "fields": [
+     {
+      "name": "destination",
+      "type": "Map<String, Object>",
+      "required": true
+     }
+    ]
+   },
+   "controller": "CommercialBeneficiaryController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/beneficiaries/verify",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "VerifyBeneficiaryRequest",
+    "fields": [
+     {
+      "name": "destination",
+      "type": "Map<String, Object>",
+      "required": true
+     },
+     {
+      "name": "expectedName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "direction",
+      "type": "Direction",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialBeneficiaryController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/callbacks/registrations",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "type",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "appId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/callbacks/registrations",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "RegistrationRequest",
+    "fields": [
+     {
+      "name": "type",
+      "type": "RegistrationType",
+      "required": false
+     },
+     {
+      "name": "url",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "eventTypes",
+      "type": "List<String>",
+      "required": false
+     },
+     {
+      "name": "onTimeout",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/internal/commercial/v1/{env}/callbacks/registrations/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/callbacks/registrations/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/{env}/callbacks/registrations/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/{env}/callbacks/registrations/{id}/status",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/callbacks/registrations/{id}/test",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/callbacks/registrations/{id}/verify",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/customers",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialCustomerController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/customers",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreateCustomerRequest",
+    "fields": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "email",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "phone",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialCustomerController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/customers/{customerId}",
+   "pathVariables": [
+    "env",
+    "customerId"
+   ],
+   "controller": "CommercialCustomerController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/disputes",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialDisputeController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/disputes",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreateTestDisputeRequest",
+    "fields": [
+     {
+      "name": "paymentId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/disputes/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialDisputeController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/disputes/{id}/evidence",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialDisputeController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/disputes/{id}/resolve",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/events",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/events/test",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "TestEventRequest",
+    "fields": [
+     {
+      "name": "eventType",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "registrationId",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/events/{eventId}",
+   "pathVariables": [
+    "env",
+    "eventId"
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/events/{eventId}/resend",
+   "pathVariables": [
+    "env",
+    "eventId"
+   ],
+   "controller": "CommercialEventController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/invoices/{id}/retry",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/payment-links",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialPaymentLinkController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/payment-links",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreatePaymentLinkRequest",
+    "fields": [
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "amountType",
+      "type": "PaymentLink.AmountType",
+      "required": false
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "minAmount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "maxAmount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "allowedMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "usage",
+      "type": "PaymentLink.Usage",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "expiresAt",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialPaymentLinkController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/payment-links/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialPaymentLinkController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/{env}/payment-links/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialPaymentLinkController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/payments",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialPaymentController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/payments",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreatePaymentRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "customer",
+      "type": "CustomerInfo",
+      "required": false
+     },
+     {
+      "name": "method",
+      "type": "MethodSpec",
+      "required": true
+     },
+     {
+      "name": "quoteId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "notifyRegistered",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "expiresInSeconds",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     },
+     {
+      "name": "paymentLinkId",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialPaymentController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/payments/account-references",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreateAccountReferenceRequest",
+    "fields": [
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "expectedAmount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "method",
+      "type": "MethodSpec",
+      "required": true
+     },
+     {
+      "name": "expiresAt",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialAccountReferenceController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/payments/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialPaymentController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/payments/{id}/cancel",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialPaymentController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/payments/{id}/simulate",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/payouts",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialPayoutController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/payouts",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreatePayoutRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "remarks",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "destination",
+      "type": "Map<String, Object>",
+      "required": true
+     },
+     {
+      "name": "provider",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "quoteId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "notifyRegistered",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     },
+     {
+      "name": "beneficiaryCheck",
+      "type": "BeneficiaryCheckRequest",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialPayoutController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/payouts/batches/{batchId}",
+   "pathVariables": [
+    "env",
+    "batchId"
+   ],
+   "controller": "CommercialBulkPayoutController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/payouts/bulk",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "BulkPayoutRequest",
+    "fields": [
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "mode",
+      "type": "PayoutBatch.Mode",
+      "required": true
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "items",
+      "type": "List<BulkPayoutItem>",
+      "required": true
+     }
+    ]
+   },
+   "controller": "CommercialBulkPayoutController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/payouts/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialPayoutController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/payouts/{id}/simulate",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/plans",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialPlanController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/plans",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreatePlanRequest",
+    "fields": [
+     {
+      "name": "planId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "name",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "interval",
+      "type": "Plan.Interval",
+      "required": true
+     },
+     {
+      "name": "intervalCount",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "trialDays",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "setupFee",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "allowedMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "retryScheduleDays",
+      "type": "List<Integer>",
+      "required": false
+     },
+     {
+      "name": "onExhausted",
+      "type": "Plan.OnExhausted",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialPlanController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/plans/{planId}",
+   "pathVariables": [
+    "env",
+    "planId"
+   ],
+   "controller": "CommercialPlanController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/{env}/plans/{planId}",
+   "pathVariables": [
+    "env",
+    "planId"
+   ],
+   "controller": "CommercialPlanController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/quotes",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "QuoteRequest",
+    "fields": [
+     {
+      "name": "direction",
+      "type": "Direction",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "method",
+      "type": "MethodSpec",
+      "required": false
+     },
+     {
+      "name": "destination",
+      "type": "Map<String, Object>",
+      "required": false
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialCapabilityController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/refunds",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialRefundController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/refunds",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreateRefundRequest",
+    "fields": [
+     {
+      "name": "paymentId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialRefundController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/refunds/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialRefundController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/refunds/{id}/simulate",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/reports/daily",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "date",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "appId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "format",
+     "type": "string",
+     "required": false,
+     "default": "JSON"
+    }
+   ],
+   "controller": "CommercialReportController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/reports/reconciliation",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "from",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "to",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "provider",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "format",
+     "type": "string",
+     "required": false,
+     "default": "JSON"
+    }
+   ],
+   "controller": "CommercialReportController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/reports/summary",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "from",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "to",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "groupBy",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "appId",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialReportController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/reset",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "ResetRequest",
+    "fields": [
+     {
+      "name": "confirm",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "keep",
+      "type": "List<String>",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/settlements",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialSettlementsController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/settlements",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreateSettlementRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "destinationId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "CommercialSettlementsController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/{env}/settlements/schedule",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "SettlementScheduleRequest",
+    "fields": [
+     {
+      "name": "mode",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "destinationId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "minimumAmount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "keepReserve",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "runAtUtc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "dayOfWeek",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "thresholdAmount",
+      "type": "number",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialSettlementsController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/settlements/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSettlementsController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/statement",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "from",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "to",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "format",
+     "type": "string",
+     "required": false,
+     "default": "JSON"
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "CommercialSettlementController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/subscriptions",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/subscriptions",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreateSubscriptionRequest",
+    "fields": [
+     {
+      "name": "customerId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "planId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "paymentMethodId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "quantity",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "startAt",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "trialDays",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/subscriptions/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "PUT",
+   "path": "/internal/commercial/v1/{env}/subscriptions/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/subscriptions/{id}/advance-clock",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSandboxController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/subscriptions/{id}/cancel",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/subscriptions/{id}/invoices",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/subscriptions/{id}/pause",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/subscriptions/{id}/resume",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSubscriptionController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/transactions",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialSettlementController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/transactions/{id}",
+   "pathVariables": [
+    "env",
+    "id"
+   ],
+   "controller": "CommercialSettlementController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/transfers",
+   "pathVariables": [
+    "env"
+   ],
+   "body": {
+    "type": "CreateTransferRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "to",
+      "type": "Map<String, Object>",
+      "required": true
+     },
+     {
+      "name": "merchantReference",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialTransferController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commission/rates",
+   "summary": "The commission rates configured in this service (decimal fractions, 0.01 means 1%). Commission is charged on top of the amount: the sender pays amount plus commission, the recipient gets exactly the amount.",
+   "controller": "InternalController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/escrow/hold",
+   "body": {
+    "type": "EscrowHoldRequest",
+    "fields": [
+     {
+      "name": "senderUserId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "beneficiaryEmail",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "initiatedBy",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "InternalEscrowController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/escrow/{holdReference}",
+   "pathVariables": [
+    "holdReference"
+   ],
+   "controller": "InternalEscrowController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/escrow/{holdReference}/payouts",
+   "pathVariables": [
+    "holdReference"
+   ],
+   "controller": "InternalEscrowController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/payment",
+   "summary": "Triggers a wallet-to-platform payment on behalf of another Premisave service — e.g. property-service deducting a booking fee or ad-subscription charge from a user's wallet. Same underlying logic as POST /payments/deduct — see PaymentService.executePayment — just with an explicit payer instead of one",
+   "body": {
+    "type": "InternalPaymentRequest",
+    "fields": [
+     {
+      "name": "userId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "service",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "initiatedBy",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "InternalController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/transfer",
+   "summary": "Triggers a wallet-to-wallet transfer on behalf of another Premisave service. Same underlying logic as POST /wallet/transfer — see TransferService.executeTransfer — just with an explicit sender instead of one resolved from a JWT.",
+   "body": {
+    "type": "InternalTransferRequest",
+    "fields": [
+     {
+      "name": "senderUserId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "recipientAccountNumber",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "initiatedBy",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "InternalController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/transfer/{reference}",
+   "summary": "Looks up a transfer by the reference it was made with. 404 when no transfer used that reference. A transfer record only exists once the money has really moved, so a calling service can use this to find out what happened after a timeout, or after a 409 on a repeated reference.",
+   "pathVariables": [
+    "reference"
+   ],
+   "controller": "InternalController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/c2b-confirmation",
+   "summary": "Safaricom calls this AFTER payment is confirmed on their side. This is where we credit the wallet — always return 200/ResultCode 0.",
+   "body": {
+    "type": "MpesaC2BCallbackRequest",
+    "fields": [
+     {
+      "name": "transactionType",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transTime",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transAmount",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "businessShortCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "billRefNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "invoiceNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "orgAccountBalance",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "thirdPartyTransID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "MSISDN",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "firstName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "middleName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "lastName",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "MpesaC2BCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/c2b-validation",
+   "summary": "Safaricom calls this BEFORE processing payment to ask: \"is this account valid?\" We check whether a wallet exists for the M-Pesa number (BillRefNumber). Must respond within 8 seconds with ResultCode 0 (accept) or 1 (reject).",
+   "body": {
+    "type": "MpesaC2BCallbackRequest",
+    "fields": [
+     {
+      "name": "transactionType",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transTime",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transAmount",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "businessShortCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "billRefNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "invoiceNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "orgAccountBalance",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "thirdPartyTransID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "MSISDN",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "firstName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "middleName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "lastName",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "MpesaC2BCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/commercial/rail/webhook/stripe",
+   "body": {
+    "type": "string"
+   },
+   "controller": "StripeWebhookController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/deduct",
+   "body": {
+    "type": "PaymentInitiateRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "service",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/flutterwave/webhook",
+   "summary": "v4 sends \"charge.completed\" (deposits) and \"transfer.disburse\" (disbursements) to the same endpoint — note \"transfer.disburse\", NOT the old v3 \"transfer.completed\". Signature verification changed in v4: the raw body is HMAC-SHA256'd with flutterwave.webhook-secret-hash as the key, base64-encoded, an",
+   "body": {
+    "type": "string"
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "GET",
+   "path": "/payments/history",
+   "summary": "Every payment for the authenticated user, newest first. All four query params are optional — omitting all of them returns the same full history as before this filtering was added. GET /payments/history?status=SUCCESS&service=AD_SUBSCRIPTION&fromDate=2026-08-01&toDate=2026-08-18",
+   "query": [
+    {
+     "name": "status",
+     "type": "PaymentStatus",
+     "required": false
+    },
+    {
+     "name": "service",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "PaymentController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/b2b/result",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/b2b/timeout",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/b2c/result",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/b2c/timeout",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/b2pochi/result",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/b2pochi/timeout",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/balance/result",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/balance/timeout",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/c2b/register-urls",
+   "summary": "One-time registration — call this endpoint manually (or on startup) to register your validation + confirmation URLs with Safaricom. Restricted to ADMIN/OPERATIONS via SecurityConfig. The top-level ApiResponse message reuses the friendly, human-readable \"message\" that MpesaC2BService builds (rather t",
+   "controller": "MpesaC2BController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/c2b/simulate",
+   "summary": "Sandbox-only testing helper — triggers Safaricom's C2B Simulate Transaction endpoint, which pretends a customer paid our Pay Bill. Safaricom then calls our own registered validation URL, and (if accepted) our confirmation URL, exercising the full deposit flow end-to-end without needing a real phone.",
+   "body": {
+    "type": "Map<String, String>"
+   },
+   "controller": "MpesaC2BController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/pull/callback",
+   "body": {
+    "type": "string"
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/reversal/result",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/reversal/timeout",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/transactionstatus/result",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/mpesa/transactionstatus/timeout",
+   "body": {
+    "type": "MpesaResultCallbackRequest",
+    "fields": [
+     {
+      "name": "result",
+      "type": "Result",
+      "required": false
+     },
+     {
+      "name": "resultType",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "originatorConversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "conversationID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "transactionID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultParameters",
+      "type": "ResultParameters",
+      "required": false
+     },
+     {
+      "name": "resultParameter",
+      "type": "List<ResultParameter>",
+      "required": false
+     },
+     {
+      "name": "key",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/nowpayments/webhook",
+   "summary": "NOWPayments sends one POST per status transition to this SINGLE endpoint for BOTH deposits and payouts — no separate platform/Connect split like Stripe, and no separate deposit/payout URLs either, since both create_payment and create_payout point their ipn_callback_url here. Verified via HMAC-SHA512",
+   "body": {
+    "type": "string"
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/paypal/webhook",
+   "summary": "PayPal sends events here after order approval, after a vaulted payment source finishes saving, after a capture that happened synchronously at order creation time (no CHECKOUT.ORDER.APPROVED fires for that case, since there was no separate approval step; PAYMENT.CAPTURE.COMPLETED is the only event Pa",
+   "body": {
+    "type": "string"
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/stk-callback",
+   "summary": "Receives M-Pesa STK Push callback from Safaricom Daraja. Secured via IP allowlist at the gateway/firewall level (no JWT). Safaricom's payload is nested under Body.stkCallback — see MpesaStkCallbackRequest for the exact shape. On success (ResultCode == 0) the paid amount, receipt number, and phone ar",
+   "body": {
+    "type": "MpesaStkCallbackRequest",
+    "fields": [
+     {
+      "name": "body",
+      "type": "Body",
+      "required": false
+     },
+     {
+      "name": "stkCallback",
+      "type": "StkCallback",
+      "required": false
+     },
+     {
+      "name": "merchantRequestID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "checkoutRequestID",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "resultCode",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "resultDesc",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "callbackMetadata",
+      "type": "CallbackMetadata",
+      "required": false
+     },
+     {
+      "name": "item",
+      "type": "List<CallbackItem>",
+      "required": false
+     },
+     {
+      "name": "name",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "value",
+      "type": "Object",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/stripe/connect/webhook",
+   "summary": "SEPARATE endpoint from /payments/stripe/webhook above — Stripe requires a distinct webhook destination configured to \"Listen to events on Connected accounts\" for payout.paid / payout.failed events on connected accounts; they can't be folded into the platform webhook's own destination/secret. See Str",
+   "body": {
+    "type": "string"
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "POST",
+   "path": "/payments/stripe/webhook",
+   "body": {
+    "type": "string"
+   },
+   "controller": "PaymentCallbackController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/health",
+   "controller": "SystemController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/health/details",
+   "controller": "SystemController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/test-token",
+   "summary": "Decodes the JWT already validated by the security filter chain. Useful for confirming the token is wired correctly end-to-end.",
+   "controller": "SystemController"
+  },
+  {
+   "method": "GET",
+   "path": "/transactions/history",
+   "controller": "TransactionController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/all",
+   "summary": "Browse all active users. GET /users/all",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/followers",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/following",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/likers",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/likes",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/reviews",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/view-stats",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/viewed",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/views",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/me/written-reviews",
+   "access": "isAuthenticated()",
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "PUT",
+   "path": "/users/review",
+   "summary": "PUT /users/review Body: { \"reviewId\": \"...\", \"rating\": 4, \"comment\": \"Updated review\" }",
+   "access": "isAuthenticated()",
+   "body": {
+    "type": "Map<String, Object>"
+   },
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/users/review/{reviewId}",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "reviewId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/search",
+   "summary": "Search users by name, username, email — useful when looking up a fund recipient. GET /users/search?query=john",
+   "access": "isAuthenticated()",
+   "query": [
+    {
+     "name": "query",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/{targetId}/follow-status",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/{targetId}/like-status",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/{targetId}/mutual-follow",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/{targetId}/review-status",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/users/{userId}/follow",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "POST",
+   "path": "/users/{userId}/follow",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/users/{userId}/like",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "POST",
+   "path": "/users/{userId}/like",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/{userId}/profile",
+   "summary": "View a user's public profile — e.g. before sending them funds. Also records a profile view on the auth side automatically. GET /users/{userId}/profile",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "POST",
+   "path": "/users/{userId}/review",
+   "summary": "POST /users/{userId}/review Body: { \"rating\": 5, \"comment\": \"Great seller!\" }",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/{userId}/reviews",
+   "summary": "Get reviews for a user — useful for trust/reputation before a transaction. GET /users/{userId}/reviews",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/{userId}/stats",
+   "summary": "Get a user's social stats (followers, following, likes, avg rating). GET /users/{userId}/stats",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/users/{userId}/view-stats",
+   "access": "isAuthenticated()",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserProfileController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet",
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/balance",
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/consents",
+   "controller": "WalletConsentController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/consents/{id}/approve",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "WalletConsentController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/consents/{id}/decline",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "WalletConsentController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/consents/{id}/revoke",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "WalletConsentController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/create",
+   "controller": "WalletController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/default-currency",
+   "body": {
+    "type": "UpdateDefaultCurrencyRequest",
+    "fields": [
+     {
+      "name": "currency",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/deposit",
+   "body": {
+    "type": "DepositRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "provider",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "payerTillNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "flutterwavePaymentOptions",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "customerName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "customerPhone",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "flutterwaveCountryCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "flutterwaveMobileNetwork",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "nowPaymentsSandboxCase",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "nowPaymentsPriceCurrency",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/deposit/flutterwave/confirm",
+   "body": {
+    "type": "Map<String, String>"
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/deposit/paypal/confirm",
+   "body": {
+    "type": "Map<String, String>"
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/deposit/stripe/confirm",
+   "body": {
+    "type": "Map<String, String>"
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/flutterwave/account",
+   "controller": "WalletController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/wallet/flutterwave/link",
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/flutterwave/link",
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/flutterwave/link/confirm",
+   "body": {
+    "type": "Map<String, String>"
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/freeze",
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/merchant-applications",
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/merchant-applications",
+   "body": {
+    "type": "WalletApplicationRequest",
+    "fields": [
+     {
+      "name": "businessName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "tradingName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "contactName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "contactEmail",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "contactPhone",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "defaultCurrency",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/merchant-applications/{applicationId}",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/merchant-applications/{applicationId}/documents",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/wallet/merchant-applications/{applicationId}/documents/{documentId}",
+   "pathVariables": [
+    "applicationId",
+    "documentId"
+   ],
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/merchant-applications/{applicationId}/documents/{documentId}/content",
+   "pathVariables": [
+    "applicationId",
+    "documentId"
+   ],
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/merchant-applications/{applicationId}/form",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/merchant-applications/{applicationId}/form",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/merchant-applications/{applicationId}/submit",
+   "pathVariables": [
+    "applicationId"
+   ],
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/merchant-numbers",
+   "controller": "WalletMerchantApplicationController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/mpesa-phone",
+   "body": {
+    "type": "UpdateMpesaPhoneRequest",
+    "fields": [
+     {
+      "name": "mpesaPhoneNumber",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/nowpayments/addresses",
+   "controller": "CryptoAddressController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/nowpayments/addresses",
+   "body": {
+    "type": "SaveCryptoAddressRequest",
+    "fields": [
+     {
+      "name": "label",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "address",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "memo",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CryptoAddressController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/wallet/nowpayments/addresses/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CryptoAddressController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/paypal-email",
+   "body": {
+    "type": "UpdatePaypalEmailRequest",
+    "fields": [
+     {
+      "name": "paypalEmail",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/paypal/account",
+   "controller": "WalletController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/paypal/disconnect",
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/paypal/link",
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/paypal/link/confirm",
+   "body": {
+    "type": "Map<String, String>"
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/phone-owner/check",
+   "body": {
+    "type": "PhoneOwnerRequest",
+    "fields": [
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "PhoneOwnerController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/pochi-phone",
+   "body": {
+    "type": "UpdatePochiPhoneRequest",
+    "fields": [
+     {
+      "name": "pochiPhoneNumber",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/statement",
+   "body": {
+    "type": "WalletStatementRequest",
+    "fields": [
+     {
+      "name": "fromDate",
+      "type": "date",
+      "required": true
+     },
+     {
+      "name": "toDate",
+      "type": "date",
+      "required": false
+     },
+     {
+      "name": "type",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/stripe/card-setup/checkout",
+   "controller": "StripeCardSetupController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/stripe/card-setup/checkout/{sessionId}",
+   "pathVariables": [
+    "sessionId"
+   ],
+   "controller": "StripeCardSetupController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/stripe/card-setup/mode",
+   "controller": "StripeCardSetupController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/stripe/card-setup/simulate",
+   "body": {
+    "type": "Map<String, String>"
+   },
+   "controller": "StripeCardSetupController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/wallet/stripe/cards",
+   "summary": "Catches DELETE /wallet/stripe/cards or /wallet/stripe/cards/ — i.e. paymentMethodId was omitted or resolved to an empty string (e.g. an unset Postman variable). Spring can't route a request like this to removeStripeSavedCard above, since that mapping's {paymentMethodId} segment requires a non-empty ",
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/stripe/cards",
+   "summary": "Lists every saved card for this wallet, newest first. Distinct from hasSavedCard/cardBrand/cardLast4 on the main GET /wallet response, which only reflects whichever card is currently the default — this is the full set, for a \"manage payment methods\" screen. GET /wallet/stripe/cards",
+   "controller": "WalletController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/stripe/cards/default",
+   "summary": "Same reasoning as removeStripeSavedCardMissingId above — catches PUT /wallet/stripe/cards/default (paymentMethodId segment collapsed away entirely) with a clear validation error instead of a 500.",
+   "controller": "WalletController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/wallet/stripe/cards/{paymentMethodId}",
+   "summary": "Removes one specific saved card. If it was the default, the next-most-recent remaining card is promoted automatically. DELETE /wallet/stripe/cards/{paymentMethodId}",
+   "pathVariables": [
+    "paymentMethodId"
+   ],
+   "controller": "WalletController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/stripe/cards/{paymentMethodId}/default",
+   "summary": "Switches which saved card future deposits charge. App-level concept only — no Stripe call involved. PUT /wallet/stripe/cards/{paymentMethodId}/default",
+   "pathVariables": [
+    "paymentMethodId"
+   ],
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/stripe/connect/account",
+   "summary": "Read-only cached status (linked/payoutsEnabled/bank display info), kept in sync by the account.updated Connect webhook — same \"cached, webhook-synced\" pattern as getPaypalAccount/getFlutterwaveAccount. GET /wallet/stripe/connect/account",
+   "controller": "WalletController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/wallet/stripe/connect/link",
+   "summary": "Unlinks the wallet's Stripe Connect account. See WalletService. disconnectStripeConnectAccount for why this doesn't (and can't) revoke anything on Stripe's own side. DELETE /wallet/stripe/connect/link",
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/stripe/connect/link",
+   "summary": "Starts (or resumes) Stripe Connect onboarding. Returns a single-use onboardingUrl — redirect the user to it immediately. POST /wallet/stripe/connect/link",
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/stripe/connect/refresh",
+   "summary": "Actively queries Stripe for this account's current status rather than waiting on the webhook — call right after the user returns from onboarding (Stripe's return_url) so the UI reflects reality immediately instead of showing stale \"not enabled\" until the webhook arrives (which can lag, or be missed ",
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/stripe/setup-intent",
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/stripe/setup-intent/confirm",
+   "body": {
+    "type": "Map<String, String>"
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/transfer",
+   "body": {
+    "type": "TransferRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "recipientAccountNumber",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "WalletController"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/transfer/history",
+   "summary": "Every transfer where the authenticated user is EITHER the sender or the recipient, newest first — each record's \"direction\" field (\"SENT\"/\"RECEIVED\") tells you which side you're looking at. GET /wallet/transfer/history",
+   "query": [
+    {
+     "name": "status",
+     "type": "TransferStatus",
+     "required": false
+    },
+    {
+     "name": "direction",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fromDate",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "toDate",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "WalletController"
+  },
+  {
+   "method": "PUT",
+   "path": "/wallet/unfreeze",
+   "controller": "WalletController"
+  }
+ ]
+}

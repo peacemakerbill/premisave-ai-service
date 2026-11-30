@@ -1,0 +1,78 @@
+{
+ "service": "c2b",
+ "summary": "M-Pesa name lookup for staff.",
+ "auth": "premisave",
+ "endpoints": [
+  {
+   "method": "POST",
+   "path": "/api/v1/c2b/hakikisha/name-lookup",
+   "body": {
+    "type": "NameLookupRequest",
+    "fields": [
+     {
+      "name": "requestId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "timestamp",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "accountNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "shortcode",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "NameLookupController"
+  },
+  {
+   "method": "GET",
+   "path": "/console/v1/session",
+   "controller": "ConsoleSessionController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/accounts",
+   "query": [
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false,
+     "default": "0"
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false,
+     "default": "20"
+    },
+    {
+     "name": "frozen",
+     "type": "boolean",
+     "required": false
+    }
+   ],
+   "controller": "InternalAccountsController"
+  },
+  {
+   "method": "POST",
+   "path": "/oauth2/v1/generate",
+   "query": [
+    {
+     "name": "grant_type",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "TokenController"
+  }
+ ]
+}

@@ -1,0 +1,945 @@
+{
+ "service": "listing",
+ "summary": "Property listings, search, bookings, interests, promotions and moderation.",
+ "auth": "premisave",
+ "endpoints": [
+  {
+   "method": "GET",
+   "path": "/admin/bookings/needs-review",
+   "access": "hasAnyRole('ADMIN', 'FINANCE')",
+   "controller": "AdminBookingController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/bookings/{id}/resolve-payment",
+   "summary": "Settles a booking whose payment could not be confirmed, after checking wallet-service's history for reference \"booking-{id}\". paid=true confirms the booking; paid=false marks it failed and frees its dates.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminBookingController"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/bookings/{id}/retry-payout",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminBookingController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/listings",
+   "summary": "Get all listings with optional filters, paginated (page/size/sort query params are resolved automatically into Pageable). Previously returned every matching listing in one unbounded response. ADMIN and FINANCE roles allowed.",
+   "access": "hasAnyRole('ADMIN', 'FINANCE')",
+   "query": [
+    {
+     "name": "deleted",
+     "type": "boolean",
+     "required": false
+    },
+    {
+     "name": "archived",
+     "type": "boolean",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "ListingStatus",
+     "required": false
+    }
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/listings/settings",
+   "access": "hasAnyRole('ADMIN', 'FINANCE')",
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/listings/settings",
+   "access": "hasRole('ADMIN')",
+   "body": {
+    "type": "Map<String, Object>"
+   },
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/listings/{id}",
+   "summary": "Soft delete a listing. ADMIN role only.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/listings/{id}",
+   "summary": "Get a specific listing by ID. ADMIN and FINANCE roles allowed.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/listings/{id}/approve",
+   "summary": "Approve a pending listing. ADMIN role only.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/listings/{id}/archive",
+   "summary": "Archive a listing. ADMIN role only.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/listings/{id}/hard-delete",
+   "summary": "Permanently delete a listing. ADMIN role only.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/listings/{id}/reject",
+   "summary": "Reject a listing. ADMIN role only.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/listings/{id}/restore",
+   "summary": "Restore a soft-deleted listing. ADMIN role only.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/listings/{id}/unarchive",
+   "summary": "Unarchive a listing. ADMIN role only.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "AdminListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/settings",
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "POST",
+   "path": "/bookings",
+   "summary": "Book a short-term rental. The payment is held in escrow and paid to the owner after check-in (or goes straight to the owner when escrow is off). Send an Idempotency-Key header (any unique string, up to 100 characters) so a retry after a timeout or double tap returns the first booking instead of crea",
+   "body": {
+    "type": "BookingRequest",
+    "fields": [
+     {
+      "name": "listingId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "checkIn",
+      "type": "datetime",
+      "required": true
+     },
+     {
+      "name": "checkOut",
+      "type": "datetime",
+      "required": true
+     },
+     {
+      "name": "priceUnit",
+      "type": "PriceUnit",
+      "required": true
+     }
+    ]
+   },
+   "controller": "BookingController"
+  },
+  {
+   "method": "GET",
+   "path": "/bookings/me",
+   "summary": "The caller's own bookings as a tenant, optionally filtered by status (e.g. ?status=CONFIRMED for active bookings, ?status=CANCELLED for cancelled ones).",
+   "query": [
+    {
+     "name": "status",
+     "type": "BookingStatus",
+     "required": false
+    }
+   ],
+   "controller": "BookingController"
+  },
+  {
+   "method": "GET",
+   "path": "/bookings/received",
+   "query": [
+    {
+     "name": "status",
+     "type": "BookingStatus",
+     "required": false
+    }
+   ],
+   "controller": "BookingController"
+  },
+  {
+   "method": "POST",
+   "path": "/bookings/{id}/cancel",
+   "summary": "Cancel a confirmed booking. The refund follows the listing's cancellation policy; if the owner cancels, the tenant is refunded in full. Cancelling twice returns the first result.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "BookingController"
+  },
+  {
+   "method": "GET",
+   "path": "/bookings/{id}/cancellation-quote",
+   "summary": "What cancelling this booking would refund right now, for the caller (the tenant sees the policy refund, the owner sees a full refund). Nothing changes.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "BookingController"
+  },
+  {
+   "method": "GET",
+   "path": "/currency/convert",
+   "summary": "Convert a base-currency (USD) amount to a target currency. GET /currency/convert?amount=2.99&to=KES Response: { \"from\": \"USD\", \"to\": \"KES\", \"originalAmount\": 2.99, \"convertedAmount\": 386.9, \"rate\": \"129.4\" } Useful for the frontend to display promotion prices in the user's local currency.",
+   "query": [
+    {
+     "name": "amount",
+     "type": "number",
+     "required": true
+    },
+    {
+     "name": "to",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "CurrencyController"
+  },
+  {
+   "method": "GET",
+   "path": "/currency/rate",
+   "summary": "Get a single exchange rate from the base currency (USD) to a target currency. GET /currency/rate?to=KES Response: { \"base\": \"USD\", \"target\": \"KES\", \"rate\": \"129.4\" }",
+   "query": [
+    {
+     "name": "to",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "CurrencyController"
+  },
+  {
+   "method": "GET",
+   "path": "/currency/rates",
+   "summary": "Get all live rates from the base currency (USD). GET /currency/rates Response: { \"base\": \"USD\", \"rates\": { \"KES\": \"129.4\", \"EUR\": \"0.92\", ... } } Frontend uses this to display listing prices in the user's preferred currency. Rates are cached in Redis and refreshed every hour — fast response, no API ",
+   "controller": "CurrencyController"
+  },
+  {
+   "method": "GET",
+   "path": "/currency/supported",
+   "summary": "Get the list of all supported currency codes. GET /currency/supported Response: { \"currencies\": [\"KES\", \"EUR\", \"GBP\", \"NGN\", ...] } Frontend uses this to populate the currency selector dropdown.",
+   "controller": "CurrencyController"
+  },
+  {
+   "method": "GET",
+   "path": "/images/{fileId}",
+   "pathVariables": [
+    "fileId"
+   ],
+   "controller": "ImageController"
+  },
+  {
+   "method": "POST",
+   "path": "/interests",
+   "summary": "Express interest in a listing (long-term rental, lease, house sale, land sale) — no money involved. The customer's contact details are NOT submitted here; they're fetched from auth-service using the authenticated userId.",
+   "body": {
+    "type": "ExpressInterestRequest",
+    "fields": [
+     {
+      "name": "listingId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "ListingInterestController"
+  },
+  {
+   "method": "GET",
+   "path": "/interests/me",
+   "controller": "ListingInterestController"
+  },
+  {
+   "method": "GET",
+   "path": "/interests/received",
+   "controller": "ListingInterestController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/interests/{id}",
+   "summary": "Cancel (permanently delete) a previously expressed interest.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingInterestController"
+  },
+  {
+   "method": "POST",
+   "path": "/listings",
+   "access": "hasRole('HOME_OWNER')",
+   "multipart": [
+    {
+     "name": "request",
+     "type": "ListingRequest",
+     "required": true
+    },
+    {
+     "name": "files",
+     "type": "List<MultipartFile>",
+     "required": false
+    }
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/listings/me",
+   "summary": "Filterable by category, city, price range, and free-text query, on top of the existing status filter — previously this only accepted status, so checking \"my luxury Nairobi listings under 20k\" meant fetching everything and filtering client-side.",
+   "access": "hasRole('HOME_OWNER')",
+   "query": [
+    {
+     "name": "status",
+     "type": "ListingStatus",
+     "required": false
+    },
+    {
+     "name": "category",
+     "type": "ListingCategory",
+     "required": false
+    },
+    {
+     "name": "city",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "minPrice",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "maxPrice",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "query",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/listings/owner/{ownerId}",
+   "pathVariables": [
+    "ownerId"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "POST",
+   "path": "/listings/promote",
+   "summary": "Promote a listing. POST /listings/promote A listing cannot be promoted if it already has an active promotion. Use /listings/{id}/extend to add more days to an existing promotion. NOTE: the `method` parameter (PAYPAL/STRIPE/MPESA/AIRTEL_MONEY) is gone — payment now always goes through a wallet-servic",
+   "access": "hasRole('HOME_OWNER')",
+   "body": {
+    "type": "AdPromotionRequest",
+    "fields": [
+     {
+      "name": "listingId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "days",
+      "type": "integer",
+      "required": true
+     },
+     {
+      "name": "imageUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "headline",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "ListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/listings/promotions/my",
+   "access": "hasRole('HOME_OWNER')",
+   "controller": "ListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/listings/promotions/rate",
+   "summary": "Paginated — previously returned every promotion a user ever had in one unbounded response.",
+   "access": "hasRole('HOME_OWNER')",
+   "controller": "ListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/listings/search",
+   "summary": "Filters by any combination of free-text query, category, city, and price range. Replaces the old separate POST /listings/category endpoint entirely — that was just this same search with the other filters left blank, so keeping both was redundant. Only ever returns publicly visible (promoted, non-exp",
+   "query": [
+    {
+     "name": "query",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "category",
+     "type": "ListingCategory",
+     "required": false
+    },
+    {
+     "name": "minPrice",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "maxPrice",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "city",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/listings/short-term",
+   "query": [
+    {
+     "name": "city",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "POST",
+   "path": "/listings/upload-images",
+   "access": "hasRole('HOME_OWNER')",
+   "multipart": [
+    {
+     "name": "files",
+     "type": "file",
+     "required": true
+    }
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/listings/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/listings/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/listings/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "POST",
+   "path": "/listings/{id}/archive",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "POST",
+   "path": "/listings/{id}/extend",
+   "summary": "Extend an existing promotion. POST /listings/{id}/extend?days=7 Can be called even while the promotion is still active — days are added on top of the current end date.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "POST",
+   "path": "/listings/{id}/images",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/listings/{id}/images/cover",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "PUT",
+   "path": "/listings/{id}/images/order",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/listings/{id}/images/{fileId}",
+   "pathVariables": [
+    "id",
+    "fileId"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "POST",
+   "path": "/listings/{id}/unarchive",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "ListingController"
+  },
+  {
+   "method": "GET",
+   "path": "/listings/{listingId}/availability",
+   "pathVariables": [
+    "listingId"
+   ],
+   "query": [
+    {
+     "name": "from",
+     "type": "date",
+     "required": false
+    },
+    {
+     "name": "to",
+     "type": "date",
+     "required": false
+    }
+   ],
+   "controller": "AvailabilityController"
+  },
+  {
+   "method": "POST",
+   "path": "/listings/{listingId}/blocked-dates",
+   "access": "hasRole('HOME_OWNER')",
+   "pathVariables": [
+    "listingId"
+   ],
+   "body": {
+    "type": "BlockDatesRequest",
+    "fields": [
+     {
+      "name": "from",
+      "type": "date",
+      "required": true
+     },
+     {
+      "name": "to",
+      "type": "date",
+      "required": true
+     }
+    ]
+   },
+   "controller": "AvailabilityController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/listings/{listingId}/blocked-dates/{blockId}",
+   "pathVariables": [
+    "listingId",
+    "blockId"
+   ],
+   "controller": "AvailabilityController"
+  },
+  {
+   "method": "GET",
+   "path": "/locations/bounds",
+   "summary": "Search listings within map bounds (for frontend map view)",
+   "query": [
+    {
+     "name": "minLat",
+     "type": "number",
+     "required": true
+    },
+    {
+     "name": "maxLat",
+     "type": "number",
+     "required": true
+    },
+    {
+     "name": "minLng",
+     "type": "number",
+     "required": true
+    },
+    {
+     "name": "maxLng",
+     "type": "number",
+     "required": true
+    }
+   ],
+   "controller": "LocationController"
+  },
+  {
+   "method": "GET",
+   "path": "/locations/city",
+   "summary": "Search listings by city",
+   "query": [
+    {
+     "name": "city",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "LocationController"
+  },
+  {
+   "method": "GET",
+   "path": "/locations/nearby",
+   "summary": "Find listings near a specific location (Great for map view)",
+   "query": [
+    {
+     "name": "latitude",
+     "type": "number",
+     "required": true
+    },
+    {
+     "name": "longitude",
+     "type": "number",
+     "required": true
+    },
+    {
+     "name": "radiusKm",
+     "type": "number",
+     "required": false,
+     "default": "10.0"
+    }
+   ],
+   "controller": "LocationController"
+  },
+  {
+   "method": "POST",
+   "path": "/social/follow",
+   "body": {
+    "type": "SocialActionRequest",
+    "fields": [
+     {
+      "name": "targetId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reviewId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rating",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SocialController"
+  },
+  {
+   "method": "POST",
+   "path": "/social/like",
+   "summary": "====================== SOCIAL ACTIONS ======================",
+   "body": {
+    "type": "SocialActionRequest",
+    "fields": [
+     {
+      "name": "targetId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reviewId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rating",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/my-following",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/my-likes",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/profile/all",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/profile/me",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/profile/search",
+   "query": [
+    {
+     "name": "query",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/profile/user/{userId}",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "POST",
+   "path": "/social/review",
+   "body": {
+    "type": "SocialActionRequest",
+    "fields": [
+     {
+      "name": "targetId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reviewId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rating",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SocialController"
+  },
+  {
+   "method": "PUT",
+   "path": "/social/review",
+   "body": {
+    "type": "SocialActionRequest",
+    "fields": [
+     {
+      "name": "targetId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reviewId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rating",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SocialController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/social/review/{reviewId}",
+   "pathVariables": [
+    "reviewId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/reviews/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/stats/{userId}",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/social/unfollow/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/social/unlike/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/views/stats",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/views/stats/{userId}",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/views/who-i-viewed",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/social/views/who-viewed-me",
+   "controller": "SocialController"
+  },
+  {
+   "method": "POST",
+   "path": "/social/views/{targetId}",
+   "summary": "====================== PROFILE VIEWS ======================",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/health",
+   "summary": "====================== HEALTH CHECKS ======================",
+   "controller": "SystemController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/health/details",
+   "controller": "SystemController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/test-token",
+   "summary": "====================== TOKEN TEST ENDPOINT ======================",
+   "controller": "SystemController"
+  }
+ ]
+}

@@ -1,0 +1,1188 @@
+{
+ "service": "developer",
+ "summary": "Developer accounts, apps, API keys, businesses and transfers.",
+ "auth": "developer",
+ "endpoints": [
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/administrators",
+   "query": [
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/apps",
+   "query": [
+    {
+     "name": "developerId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "businessId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "environment",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/admin/apps/{appId}",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/apps/{appId}",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/admin/apps/{appId}",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/admin/apps/{appId}/keys",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/apps/{appId}/keys",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/admin/apps/{appId}/keys",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/admin/apps/{appId}/keys/{key}",
+   "pathVariables": [
+    "appId",
+    "key"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/admin/apps/{appId}/keys/{key}/rotate",
+   "pathVariables": [
+    "appId",
+    "key"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/admin/apps/{appId}/owner",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/admin/apps/{appId}/status",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AdminAppController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/audit",
+   "query": [
+    {
+     "name": "actorId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "targetId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "action",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/businesses",
+   "query": [
+    {
+     "name": "q",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "developerId",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/developers",
+   "summary": "Searches developer accounts, newest first. q is matched anywhere in the email, username, full name or company name, or against the developer id exactly; status narrows the list to PENDING, ACTIVE or DISABLED accounts.",
+   "query": [
+    {
+     "name": "q",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/admin/developers",
+   "body": {
+    "type": "AdminCreateDeveloperRequest",
+    "fields": [
+     {
+      "name": "email",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "firstName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "middleName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "lastName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "companyName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "role",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "sendInvite",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
+   "controller": "AdminController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/admin/developers/{developerId}",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/developers/{developerId}",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/admin/developers/{developerId}",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/developers/{developerId}/apps",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/developers/{developerId}/businesses",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/admin/developers/{developerId}/businesses/{businessId}",
+   "pathVariables": [
+    "developerId",
+    "businessId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/admin/developers/{developerId}/businesses/{businessId}",
+   "pathVariables": [
+    "developerId",
+    "businessId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/admin/developers/{developerId}/email",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/admin/developers/{developerId}/password-reset",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/admin/developers/{developerId}/role",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/admin/developers/{developerId}/sign-out",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/admin/developers/{developerId}/status",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/admin/developers/{developerId}/unlock",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/admin/developers/{developerId}/verify-email",
+   "pathVariables": [
+    "developerId"
+   ],
+   "controller": "AdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/stats",
+   "controller": "AdminController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/transfers",
+   "query": [
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "type",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "developerId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "AdminTransferController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/admin/transfers/{transferId}",
+   "pathVariables": [
+    "transferId"
+   ],
+   "controller": "AdminTransferController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/transfers/{transferId}",
+   "pathVariables": [
+    "transferId"
+   ],
+   "controller": "AdminTransferController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/apps",
+   "query": [
+    {
+     "name": "environment",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "businessId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "controller": "AppController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/apps",
+   "body": {
+    "type": "CreateAppRequest",
+    "fields": [
+     {
+      "name": "businessId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "name",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "environment",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "merchantNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "premisaveWalletAccount",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "enabledMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "limits",
+      "type": "LimitsDto",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "AppController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/apps/{appId}",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AppController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/apps/{appId}",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AppController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/apps/{appId}",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AppController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/apps/{appId}/keys",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "KeyController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/apps/{appId}/keys",
+   "pathVariables": [
+    "appId"
+   ],
+   "body": {
+    "type": "CreateKeyRequest",
+    "fields": [
+     {
+      "name": "label",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "KeyController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/apps/{appId}/keys/{key}",
+   "pathVariables": [
+    "appId",
+    "key"
+   ],
+   "controller": "KeyController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/apps/{appId}/keys/{key}",
+   "summary": "Everything stored about one key. The secret is not among it: only a keyed hash and the last four characters are kept, so a lost secret is replaced by rotating the key, never read back.",
+   "pathVariables": [
+    "appId",
+    "key"
+   ],
+   "controller": "KeyController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/apps/{appId}/keys/{key}/rotate",
+   "pathVariables": [
+    "appId",
+    "key"
+   ],
+   "controller": "KeyController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/apps/{appId}/reactivate",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AppController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/apps/{appId}/suspend",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "AppController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/apps/{appId}/transfer",
+   "pathVariables": [
+    "appId"
+   ],
+   "controller": "TransferController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/forgot-password",
+   "body": {
+    "type": "EmailRequest",
+    "fields": [
+     {
+      "name": "email",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "AuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "body": {
+    "type": "LoginRequest",
+    "fields": [
+     {
+      "name": "email",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "password",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "AuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/resend-verification",
+   "body": {
+    "type": "EmailRequest",
+    "fields": [
+     {
+      "name": "email",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "AuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/reset-password",
+   "body": {
+    "type": "ResetPasswordRequest",
+    "fields": [
+     {
+      "name": "token",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "newPassword",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "AuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/signup",
+   "body": {
+    "type": "SignupRequest",
+    "fields": [
+     {
+      "name": "email",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "firstName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "middleName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "lastName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "password",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "companyName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "acceptTerms",
+      "type": "boolean",
+      "required": true
+     },
+     {
+      "name": "marketingOptIn",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
+   "controller": "AuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/social/facebook",
+   "body": {
+    "type": "SocialLoginRequest",
+    "fields": [
+     {
+      "name": "token",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "code",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "redirectUri",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "OAuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/social/github",
+   "body": {
+    "type": "SocialLoginRequest",
+    "fields": [
+     {
+      "name": "token",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "code",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "redirectUri",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "OAuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/social/google",
+   "body": {
+    "type": "SocialLoginRequest",
+    "fields": [
+     {
+      "name": "token",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "code",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "redirectUri",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "OAuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/social/link/confirm",
+   "body": {
+    "type": "VerifyEmailRequest",
+    "fields": [
+     {
+      "name": "token",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "OAuthController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/auth/social/providers",
+   "controller": "OAuthController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/verify-email",
+   "body": {
+    "type": "VerifyEmailRequest",
+    "fields": [
+     {
+      "name": "token",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "AuthController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/businesses",
+   "controller": "BusinessController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/businesses",
+   "body": {
+    "type": "ApplyBusinessRequest",
+    "fields": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "tradingName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "paymentMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "contactEmail",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "contactPhone",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "BusinessController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/businesses/{businessId}",
+   "pathVariables": [
+    "businessId"
+   ],
+   "controller": "BusinessController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/businesses/{businessId}/application/documents",
+   "pathVariables": [
+    "businessId"
+   ],
+   "controller": "BusinessApplicationController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/me",
+   "controller": "MeController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/me",
+   "body": {
+    "type": "UpdateProfileRequest",
+    "fields": [
+     {
+      "name": "firstName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "middleName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "lastName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "username",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "companyName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "addressLine1",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "addressLine2",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "city",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "stateOrRegion",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "postalCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "timezone",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "marketingOptIn",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
+   "controller": "MeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/me/connections",
+   "controller": "ConnectionsController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/me/connections/{provider}",
+   "pathVariables": [
+    "provider"
+   ],
+   "controller": "ConnectionsController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/me/connections/{provider}",
+   "pathVariables": [
+    "provider"
+   ],
+   "controller": "ConnectionsController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/me/logout",
+   "controller": "MeController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/me/logout-all",
+   "controller": "MeController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/me/password",
+   "body": {
+    "type": "ChangePasswordRequest",
+    "fields": [
+     {
+      "name": "currentPassword",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "newPassword",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "MeController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/me/profile-picture",
+   "controller": "MeController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/me/profile-picture",
+   "controller": "MeController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/me/resend-verification",
+   "controller": "MeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/me/username-available",
+   "query": [
+    {
+     "name": "username",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "MeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/meta/test-merchant-numbers",
+   "controller": "MeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/transfers",
+   "controller": "TransferController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/transfers/claim",
+   "body": {
+    "type": "ClaimBusinessRequest",
+    "fields": [
+     {
+      "name": "merchantNumber",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "TransferController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/transfers/{transferId}",
+   "pathVariables": [
+    "transferId"
+   ],
+   "controller": "TransferController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/transfers/{transferId}",
+   "pathVariables": [
+    "transferId"
+   ],
+   "controller": "TransferController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/transfers/{transferId}/confirm",
+   "pathVariables": [
+    "transferId"
+   ],
+   "controller": "TransferController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/transfers/{transferId}/resend",
+   "pathVariables": [
+    "transferId"
+   ],
+   "controller": "TransferController"
+  },
+  {
+   "method": "GET",
+   "path": "/platform/v1/developer-portal",
+   "controller": "PlatformController"
+  },
+  {
+   "method": "GET",
+   "path": "/platform/v1/settings",
+   "controller": "PlatformController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/platform/v1/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "PlatformController"
+  },
+  {
+   "method": "PUT",
+   "path": "/platform/v1/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "PlatformController"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+# Premisave AI service, PRODUCTION (and staging: change the tag).
+#
+# Pulls the image built by .github/workflows/docker-image.yml, so nothing is built on the server:
+#
+#     docker compose -f docker-compose.production.yml --env-file deploy/env/production.env up -d
+#
+# Copy deploy/env/production.env.example to deploy/env/production.env first. Staging uses the "staging" tag and its own database.
+# MongoDB is not started here: use MongoDB Atlas or your own server and put its address in MONGODB_URI.
+
+name: premisave-ai-production
+
+services:
+  ai:
+    image: ghcr.io/peacemakerbill/premisave-ai-service:${AI_IMAGE_TAG:-production}
+    container_name: premisave-ai-production
+    restart: unless-stopped
+    env_file:
+      - deploy/env/production.env
+    ports:
+      - "8092:8092"

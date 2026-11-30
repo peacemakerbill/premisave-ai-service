@@ -1,0 +1,50 @@
+# Premisave AI service, DEVELOPMENT.
+#
+# Starts the service together with its own MongoDB, so nothing else has to be installed:
+#
+#     docker compose up --build
+#
+# The service answers on http://localhost:8092 (the console is at http://localhost:8092/console, health at
+# http://localhost:8092/actuator/health).
+#
+# It calls the other Premisave services on this computer (auth 8080, messenger 8081, listing 8082, wallet 8084, property 8085,
+# c2b 8090, developer 8091). Set their addresses in ".env" to use others. Values from a ".env" file next to this file are
+# used when present (copy .env.example to .env). Put your API keys there, or add them later in Admin.
+
+name: premisave-ai-dev
+
+services:
+  ai:
+    build: .
+    image: premisave-ai:dev
+    container_name: premisave-ai-dev
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside the container, "localhost" is the container itself, so these names point at the services below and at this computer.
+      MONGODB_URI: mongodb://mongo:27017/premisave_ai
+      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://host.docker.internal:8080}
+      MESSENGER_SERVICE_URL: ${MESSENGER_SERVICE_URL:-http://host.docker.internal:8081}
+      LISTING_SERVICE_URL: ${LISTING_SERVICE_URL:-http://host.docker.internal:8082}
+      WALLET_SERVICE_URL: ${WALLET_SERVICE_URL:-http://host.docker.internal:8084}
+      PROPERTY_SERVICE_URL: ${PROPERTY_SERVICE_URL:-http://host.docker.internal:8085}
+      C2B_SERVICE_URL: ${C2B_SERVICE_URL:-http://host.docker.internal:8090}
+      DEVELOPER_SERVICE_URL: ${DEVELOPER_SERVICE_URL:-http://host.docker.internal:8091}
+      # The same development secret the other services use by default.
+      JWT_SECRET: ${JWT_SECRET:-eW91ci12ZXJ5LXNlY3VyZS1qd3Qtc2VjcmV0LWtleS0zMi1ieXRlcyE=}
+    ports:
+      - "8092:8092"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mongo
+
+  mongo:
+    image: mongo:7
+    container_name: premisave-ai-mongo
+    volumes:
+      - ai-mongo:/data/db
+
+volumes:
+  ai-mongo:

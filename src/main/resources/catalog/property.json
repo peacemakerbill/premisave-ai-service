@@ -1,0 +1,1774 @@
+{
+ "service": "property",
+ "summary": "Properties, units, leases, tenants, rent, bills, maintenance, work orders, inspections, notices, technicians and reports.",
+ "auth": "premisave",
+ "endpoints": [
+  {
+   "method": "GET",
+   "path": "/api/v1/admin/settings",
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/admin/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/admin/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/blacklisted-tenants",
+   "controller": "BlacklistedTenantController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/blacklisted-tenants",
+   "summary": "An owner can blacklist a tenant who rents (or rented) from them. Admins can blacklist anyone.",
+   "body": {
+    "type": "BlacklistTenantRequest",
+    "fields": [
+     {
+      "name": "tenantId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "notes",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "BlacklistedTenantController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/blacklisted-tenants/{tenantId}",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "BlacklistedTenantController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/blacklisted-tenants/{tenantId}",
+   "summary": "Owners screen prospective tenants against the list, so any registered owner can look an entry up. The tenant can see their own entry. Nobody else can.",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "BlacklistedTenantController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/dashboard/owner",
+   "controller": "DashboardController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/inspections",
+   "access": "hasRole('HOME_OWNER')",
+   "body": {
+    "type": "CreateInspectionRequest",
+    "fields": [
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "scheduledDate",
+      "type": "date",
+      "required": true
+     },
+     {
+      "name": "inspectorFullName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "inspectorPhoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "inspectorIdNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "inspectorEmail",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "InspectionController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/inspections/created-by/{createdByUserId}",
+   "pathVariables": [
+    "createdByUserId"
+   ],
+   "controller": "InspectionController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/inspections/inspector/{inspectorUserId}",
+   "pathVariables": [
+    "inspectorUserId"
+   ],
+   "controller": "InspectionController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/inspections/me",
+   "access": "hasRole('HOME_OWNER')",
+   "query": [
+    {
+     "name": "status",
+     "type": "InspectionStatus",
+     "required": true
+    }
+   ],
+   "controller": "InspectionController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/inspections/unit/{rentalUnitId}",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "InspectionController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/inspections/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "InspectionController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/inspections/{id}/cancel",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "InspectionController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/inspections/{id}/complete",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "InspectionController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/leases",
+   "access": "hasRole('ADMIN')",
+   "controller": "LeaseController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/leases",
+   "summary": "Only the owner of the unit or property being leased (or an admin).",
+   "body": {
+    "type": "CreateLeaseRequest",
+    "fields": [
+     {
+      "name": "tenantId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "propertyId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "startDate",
+      "type": "date",
+      "required": true
+     },
+     {
+      "name": "endDate",
+      "type": "date",
+      "required": true
+     },
+     {
+      "name": "monthlyRent",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "securityDeposit",
+      "type": "number",
+      "required": false
+     }
+    ]
+   },
+   "controller": "LeaseController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/leases/owner",
+   "access": "hasRole('HOME_OWNER')",
+   "controller": "LeaseController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/leases/tenant/{tenantId}",
+   "summary": "The tenant sees all of their leases. A landlord sees only the leases on their own properties.",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "LeaseController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/leases/{id}",
+   "summary": "The lease's tenant, or whoever manages the property.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "LeaseController"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/leases/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "LeaseController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/leases/{id}/terminate",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "LeaseController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/maintenance",
+   "summary": "Admins see every request; an owner sees the requests on their own units.",
+   "query": [
+    {
+     "name": "status",
+     "type": "MaintenanceStatus",
+     "required": false,
+     "default": "PENDING"
+    }
+   ],
+   "controller": "MaintenanceController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/maintenance",
+   "summary": "A tenant can only raise a request against a unit they actually occupy.",
+   "body": {
+    "type": "MaintenanceRequest",
+    "fields": [
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "MaintenanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/maintenance/tenant/{tenantId}",
+   "summary": "The tenant sees all of theirs. A landlord sees only requests on their own units.",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "MaintenanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/maintenance/unit/{rentalUnitId}",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "MaintenanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/maintenance/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "MaintenanceController"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/maintenance/{id}/status",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "MaintenanceController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/meter-readings",
+   "summary": "The tenant living in the unit, or its manager, can record a reading. tenantId is the recorder's tenant profile id when they have one, otherwise null.",
+   "body": {
+    "type": "MeterReadingRequest",
+    "fields": [
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "meterType",
+      "type": "MeterType",
+      "required": true
+     },
+     {
+      "name": "currentReading",
+      "type": "number",
+      "required": true
+     }
+    ]
+   },
+   "controller": "MeterReadingController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/meter-readings/unit/{rentalUnitId}",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "MeterReadingController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/meter-readings/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "MeterReadingController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/notices/bulk",
+   "access": "hasRole('HOME_OWNER')",
+   "body": {
+    "type": "ScheduleNoticeRequest",
+    "fields": [
+     {
+      "name": "rentalUnitIds",
+      "type": "List<String>",
+      "required": false
+     },
+     {
+      "name": "leaseIds",
+      "type": "List<String>",
+      "required": false
+     },
+     {
+      "name": "noticeType",
+      "type": "NoticeType",
+      "required": true
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "content",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "channels",
+      "type": "List<NotificationChannel>",
+      "required": true
+     },
+     {
+      "name": "scheduledAt",
+      "type": "datetime",
+      "required": false
+     }
+    ]
+   },
+   "controller": "NoticeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/notices/bulk/mine",
+   "access": "hasRole('HOME_OWNER')",
+   "controller": "NoticeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/notices/bulk/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "NoticeController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/notices/bulk/{id}/cancel",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "NoticeController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/notices/lease",
+   "summary": "For tenants under an active/renewed lease.",
+   "body": {
+    "type": "LeaseNoticeRequest",
+    "fields": [
+     {
+      "name": "leaseId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "noticeType",
+      "type": "NoticeType",
+      "required": true
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "content",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "NoticeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/notices/lease/{leaseId}",
+   "pathVariables": [
+    "leaseId"
+   ],
+   "controller": "NoticeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/notices/tenant/{tenantId}",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "NoticeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/notices/tenant/{tenantId}/type/{noticeType}",
+   "pathVariables": [
+    "tenantId",
+    "noticeType"
+   ],
+   "controller": "NoticeController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/notices/unit",
+   "summary": "For tenants occupying a rental unit directly, with no lease.",
+   "body": {
+    "type": "UnitNoticeRequest",
+    "fields": [
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "tenantId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "noticeType",
+      "type": "NoticeType",
+      "required": true
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "content",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "NoticeController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/notices/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "NoticeController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/occupancy/move-in/direct",
+   "query": [
+    {
+     "name": "rentalUnitId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "tenantId",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/occupancy/move-in/lease",
+   "query": [
+    {
+     "name": "leaseId",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/occupancy/move-out/direct",
+   "query": [
+    {
+     "name": "rentalUnitId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "tenantId",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/occupancy/move-out/lease",
+   "query": [
+    {
+     "name": "leaseId",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/occupancy/property/{propertyId}",
+   "pathVariables": [
+    "propertyId"
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/occupancy/property/{propertyId}/current",
+   "pathVariables": [
+    "propertyId"
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/occupancy/tenant/{tenantId}",
+   "summary": "The tenant sees their whole history. A landlord sees only stays at their own properties.",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/occupancy/unit/{rentalUnitId}",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/occupancy/unit/{rentalUnitId}/current",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "OccupancyController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/owners",
+   "body": {
+    "type": "CreateOwnerRequest",
+    "fields": [
+     {
+      "name": "fullName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "email",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "address",
+      "type": "AddressRequest",
+      "required": false
+     }
+    ]
+   },
+   "controller": "OwnerController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/owners/me",
+   "controller": "OwnerController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/owners/me/exists",
+   "controller": "OwnerController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/owners/me/sync",
+   "controller": "OwnerController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/owners/me/sync-status",
+   "controller": "OwnerController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/owners/quick",
+   "controller": "OwnerController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/owners/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "OwnerController"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/owners/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "OwnerController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/properties",
+   "access": "hasRole('HOME_OWNER')",
+   "body": {
+    "type": "CreatePropertyRequest",
+    "fields": [
+     {
+      "name": "title",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "propertyType",
+      "type": "PropertyType",
+      "required": true
+     },
+     {
+      "name": "address",
+      "type": "AddressRequest",
+      "required": true
+     },
+     {
+      "name": "latitude",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "longitude",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "registrationNumber",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "registrationType",
+      "type": "RegistrationType",
+      "required": true
+     }
+    ]
+   },
+   "controller": "PropertyController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/properties/me",
+   "access": "hasRole('HOME_OWNER')",
+   "controller": "PropertyController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/properties/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "PropertyController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/properties/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "PropertyController"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/properties/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "PropertyController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/properties/{id}/images",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "PropertyImageController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/properties/{id}/images/{imageId}",
+   "pathVariables": [
+    "id",
+    "imageId"
+   ],
+   "controller": "PropertyImageController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/properties/{id}/images/{imageId}/cover",
+   "pathVariables": [
+    "id",
+    "imageId"
+   ],
+   "controller": "PropertyImageController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/public/property-images/{imageId}",
+   "pathVariables": [
+    "imageId"
+   ],
+   "controller": "PropertyImageController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/public/property-images/{imageId}/thumb",
+   "pathVariables": [
+    "imageId"
+   ],
+   "controller": "PropertyImageController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent-schedules/lease/{leaseId}",
+   "pathVariables": [
+    "leaseId"
+   ],
+   "controller": "RentScheduleController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/balance/lease/{leaseId}",
+   "pathVariables": [
+    "leaseId"
+   ],
+   "controller": "RentBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/balance/me",
+   "controller": "RentBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/balance/tenant/{tenantId}",
+   "summary": "The summary adds up a tenant's balances across every landlord, so only the tenant (or an admin) gets it. A landlord reads the per-lease and per-unit balances instead.",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "RentBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/balance/unit/{rentalUnitId}/me",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "RentBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/balance/unit/{rentalUnitId}/tenant/{tenantId}",
+   "summary": "The tenant themselves, or whoever manages the unit.",
+   "pathVariables": [
+    "rentalUnitId",
+    "tenantId"
+   ],
+   "controller": "RentBalanceController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/due/{leaseId}",
+   "pathVariables": [
+    "leaseId"
+   ],
+   "controller": "LeaseRentController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/history/{leaseId}",
+   "pathVariables": [
+    "leaseId"
+   ],
+   "controller": "LeaseRentController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/rent/pay",
+   "body": {
+    "type": "LeaseRentPaymentRequest",
+    "fields": [
+     {
+      "name": "leaseId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "paymentMethod",
+      "type": "PaymentMethod",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "LeaseRentController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/units/due/{rentalUnitId}",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "UnitRentController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/units/due/{rentalUnitId}/tenant/{tenantId}",
+   "pathVariables": [
+    "rentalUnitId",
+    "tenantId"
+   ],
+   "controller": "UnitRentController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/rent/units/history/{rentalUnitId}",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "UnitRentController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/rent/units/pay",
+   "body": {
+    "type": "UnitRentPaymentRequest",
+    "fields": [
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "paymentMethod",
+      "type": "PaymentMethod",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "UnitRentController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reports/owner/occupancy",
+   "controller": "ReportController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/reports/owner/revenue",
+   "query": [
+    {
+     "name": "start",
+     "type": "date",
+     "required": true
+    },
+    {
+     "name": "end",
+     "type": "date",
+     "required": true
+    }
+   ],
+   "controller": "ReportController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/security-deposits",
+   "body": {
+    "type": "SecurityDepositRequest",
+    "fields": [
+     {
+      "name": "leaseId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "tenantId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     }
+    ]
+   },
+   "controller": "SecurityDepositController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/security-deposits/lease/{leaseId}",
+   "pathVariables": [
+    "leaseId"
+   ],
+   "controller": "SecurityDepositController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/security-deposits/lease/{leaseId}/refund-check",
+   "pathVariables": [
+    "leaseId"
+   ],
+   "controller": "SecurityDepositController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/security-deposits/refund",
+   "body": {
+    "type": "RefundDepositRequest",
+    "fields": [
+     {
+      "name": "leaseId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "tenantId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SecurityDepositController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/security-deposits/unit/{rentalUnitId}/me",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "SecurityDepositController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/security-deposits/unit/{rentalUnitId}/tenant/{tenantId}",
+   "summary": "The tenant themselves, or whoever manages the unit.",
+   "pathVariables": [
+    "rentalUnitId",
+    "tenantId"
+   ],
+   "controller": "SecurityDepositController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/security-deposits/unit/{rentalUnitId}/tenant/{tenantId}/refund-check",
+   "pathVariables": [
+    "rentalUnitId",
+    "tenantId"
+   ],
+   "controller": "SecurityDepositController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/technician-jobs",
+   "query": [
+    {
+     "name": "as",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "status",
+     "type": "JobStatus",
+     "required": false
+    }
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs",
+   "body": {
+    "type": "CreateJobRequest",
+    "fields": [
+     {
+      "name": "technicianId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "category",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "urgency",
+      "type": "JobUrgency",
+      "required": false
+     },
+     {
+      "name": "preferredAt",
+      "type": "datetime",
+      "required": false
+     },
+     {
+      "name": "budget",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "maintenanceId",
+      "type": "/* Set when this job answers a tenant's maintenance request */\n            String",
+      "required": false
+     },
+     {
+      "name": "propertyId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "address",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "latitude",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "longitude",
+      "type": "number",
+      "required": false
+     }
+    ]
+   },
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/technician-jobs/dashboard",
+   "access": "hasRole('TECHNICIAN')",
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/technician-jobs/summary",
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/technician-jobs/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs/{id}/cancel",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs/{id}/decline",
+   "access": "hasRole('TECHNICIAN')",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs/{id}/done",
+   "access": "hasRole('TECHNICIAN')",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs/{id}/offers",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs/{id}/offers/accept",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs/{id}/pay",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs/{id}/rate",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/technician-jobs/{id}/start",
+   "access": "hasRole('TECHNICIAN')",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TechnicianJobController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/technicians/search",
+   "query": [
+    {
+     "name": "category",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "q",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "lat",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "lng",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "maxKm",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "availableOnly",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    {
+     "name": "inServiceAreaOnly",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    {
+     "name": "minRating",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false,
+     "default": "0"
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false,
+     "default": "20"
+    }
+   ],
+   "controller": "TechnicianController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/technicians/{userId}",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "TechnicianController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/tenants/candidates",
+   "access": "hasAnyRole('HOME_OWNER','ADMIN')",
+   "query": [
+    {
+     "name": "q",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "TenantController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/tenants/from-profile",
+   "access": "hasAnyRole('HOME_OWNER','ADMIN')",
+   "body": {
+    "type": "RegisterFromProfileRequest",
+    "fields": [
+     {
+      "name": "userId",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "TenantController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/tenants/me",
+   "controller": "TenantController"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/tenants/me",
+   "body": {
+    "type": "UpdateTenantRequest",
+    "fields": [
+     {
+      "name": "fullName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "email",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "occupation",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "TenantController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/tenants/me/sync",
+   "controller": "TenantController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/tenants/me/sync-status",
+   "controller": "TenantController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/tenants/quick-register",
+   "controller": "TenantController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/tenants/search",
+   "access": "hasAnyRole('HOME_OWNER','ADMIN')",
+   "query": [
+    {
+     "name": "q",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "TenantController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/tenants/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "TenantController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/units/property/{propertyId}",
+   "summary": "The property's manager, or a tenant who rents part of it.",
+   "pathVariables": [
+    "propertyId"
+   ],
+   "controller": "RentalUnitController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/units/property/{propertyId}",
+   "pathVariables": [
+    "propertyId"
+   ],
+   "controller": "RentalUnitController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/units/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "RentalUnitController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/units/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "RentalUnitController"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/units/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "RentalUnitController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/units/{id}/images",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "PropertyImageController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v1/units/{id}/images/{imageId}",
+   "pathVariables": [
+    "id",
+    "imageId"
+   ],
+   "controller": "PropertyImageController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/units/{id}/images/{imageId}/cover",
+   "pathVariables": [
+    "id",
+    "imageId"
+   ],
+   "controller": "PropertyImageController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/utility-bills",
+   "body": {
+    "type": "UtilityBillRequest",
+    "fields": [
+     {
+      "name": "rentalUnitId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "utilityType",
+      "type": "UtilityType",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "billingPeriodStart",
+      "type": "datetime",
+      "required": false
+     },
+     {
+      "name": "billingPeriodEnd",
+      "type": "datetime",
+      "required": false
+     }
+    ]
+   },
+   "controller": "UtilityBillController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/utility-bills/from-reading",
+   "body": {
+    "type": "GenerateBillFromReadingRequest",
+    "fields": [
+     {
+      "name": "meterReadingId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "ratePerUnit",
+      "type": "number",
+      "required": false
+     }
+    ]
+   },
+   "controller": "UtilityBillController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/utility-bills/pay",
+   "body": {
+    "type": "PayUtilityBillRequest",
+    "fields": [
+     {
+      "name": "billId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "paymentMethod",
+      "type": "PaymentMethod",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "UtilityBillController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/utility-bills/tenant/{tenantId}",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "UtilityBillController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/utility-bills/tenant/{tenantId}/outstanding",
+   "pathVariables": [
+    "tenantId"
+   ],
+   "controller": "UtilityBillController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/utility-bills/unit/{rentalUnitId}",
+   "pathVariables": [
+    "rentalUnitId"
+   ],
+   "controller": "UtilityBillController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/utility-bills/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "UtilityBillController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/work-orders",
+   "summary": "Admins see every work order; an owner sees the ones on their own units.",
+   "query": [
+    {
+     "name": "status",
+     "type": "WorkOrderStatus",
+     "required": false,
+     "default": "ASSIGNED"
+    }
+   ],
+   "controller": "WorkOrderController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/work-orders",
+   "summary": "Only whoever manages the unit the request was raised on.",
+   "body": {
+    "type": "WorkOrderRequest",
+    "fields": [
+     {
+      "name": "maintenanceRequestId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "assignedTo",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "WorkOrderController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/work-orders/assignee/{assignedTo}",
+   "summary": "A technician's own job list. Admins can look up anyone's.",
+   "pathVariables": [
+    "assignedTo"
+   ],
+   "controller": "WorkOrderController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/work-orders/maintenance/{maintenanceRequestId}",
+   "pathVariables": [
+    "maintenanceRequestId"
+   ],
+   "controller": "WorkOrderController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/work-orders/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "WorkOrderController"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/work-orders/{id}/status",
+   "summary": "The assigned technician or the unit's manager.",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "WorkOrderController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/dependencies",
+   "controller": "DependencyStatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/health",
+   "summary": "Public, for load balancers and the other services' availability probes: status only.",
+   "controller": "SystemController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/health/details",
+   "summary": "Runtime details for operators, so it needs an admin token.",
+   "access": "hasRole('ADMIN')",
+   "controller": "SystemController"
+  },
+  {
+   "method": "GET",
+   "path": "/system/test-token",
+   "summary": "====================== TOKEN TEST ENDPOINT ======================",
+   "controller": "SystemController"
+  }
+ ]
+}

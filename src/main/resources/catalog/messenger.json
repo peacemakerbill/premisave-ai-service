@@ -1,0 +1,1494 @@
+{
+ "service": "messenger",
+ "summary": "Chats, groups, messages, statuses, calls and notifications.",
+ "auth": "premisave",
+ "endpoints": [
+  {
+   "method": "GET",
+   "path": "/api/admin/settings",
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/settings/{key}",
+   "pathVariables": [
+    "key"
+   ],
+   "controller": "AdminSettingsController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/attachments",
+   "summary": "Step 1 of sending a file. Any file type, up to storage.max-file-size. POST /api/attachments (multipart: file, chatId)",
+   "query": [
+    {
+     "name": "chatId",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "multipart": [
+    {
+     "name": "file",
+     "type": "file",
+     "required": true
+    }
+   ],
+   "controller": "AttachmentController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/attachments/{attachmentId}/content",
+   "summary": "Download or stream. Accepts either a Bearer token or the signed link found in a message (exp and sig query parameters). Supports HTTP Range, so audio and video can seek and large files can resume.",
+   "pathVariables": [
+    "attachmentId"
+   ],
+   "controller": "AttachmentController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/call-settings",
+   "controller": "CallSettingsController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/call-settings/recording",
+   "body": {
+    "type": "CallSettingsRequest",
+    "fields": [
+     {
+      "name": "enabled",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CallSettingsController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/calls",
+   "controller": "CallController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/calls",
+   "query": [
+    {
+     "name": "limit",
+     "type": "integer",
+     "required": false,
+     "default": "30"
+    },
+    {
+     "name": "before",
+     "type": "datetime",
+     "required": false
+    }
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls",
+   "body": {
+    "type": "StartCallRequest",
+    "fields": [
+     {
+      "name": "chatId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "type",
+      "type": "CallType",
+      "required": true
+     }
+    ]
+   },
+   "controller": "CallController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/calls/active",
+   "query": [
+    {
+     "name": "chatId",
+     "type": "string",
+     "required": true
+    }
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/links",
+   "body": {
+    "type": "CreateCallLinkRequest",
+    "fields": [
+     {
+      "name": "type",
+      "type": "CallType",
+      "required": false
+     },
+     {
+      "name": "title",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "expiresInHours",
+      "type": "integer",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CallController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/calls/links/{code}",
+   "pathVariables": [
+    "code"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/links/{code}/join",
+   "pathVariables": [
+    "code"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/livekit-webhook",
+   "body": {
+    "type": "string"
+   },
+   "controller": "CallWebhookController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/calls/recordings/{recordingId}/file",
+   "summary": "The video itself, from the signed playUrl of a recording (exp and sig). Supports HTTP Range, so the player can seek and a download can resume.",
+   "pathVariables": [
+    "recordingId"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/calls/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/calls/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/decline",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/end",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/invite",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/join",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/leave",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/lock",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/calls/{id}/messages",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/messages",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/mute-all",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/participants/{userId}/mute",
+   "pathVariables": [
+    "id",
+    "userId"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/participants/{userId}/remove",
+   "pathVariables": [
+    "id",
+    "userId"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/participants/{userId}/role",
+   "pathVariables": [
+    "id",
+    "userId"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/recording/start",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/calls/{id}/recording/stop",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/calls/{id}/recordings",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/calls/{id}/recordings/{recordingId}",
+   "pathVariables": [
+    "id",
+    "recordingId"
+   ],
+   "controller": "CallController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/chats",
+   "summary": "Get all chats for current user",
+   "controller": "ChatController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/chats/private",
+   "summary": "Create or Get Private Chat POST /api/chats/private Returns 201 Created with a \"Chat created successfully.\" message when a new chat is created, or 200 OK with an \"already exists\" message when the chat was found and reused - so the client can distinguish the two cases instead of both silently looking ",
+   "body": {
+    "type": "CreateChatRequest",
+    "fields": [
+     {
+      "name": "otherUserId",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
+   "controller": "ChatController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/chats/test-token",
+   "summary": "==================== TEMPORARY TEST ENDPOINT ====================",
+   "controller": "ChatController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/chats/{chatId}",
+   "summary": "Delete/Archive chat",
+   "pathVariables": [
+    "chatId"
+   ],
+   "controller": "ChatController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/chats/{chatId}/read",
+   "summary": "Mark every message in the chat as read by the caller. Called when a chat is opened. Also clears a manual \"mark as unread\" flag. Returns how many messages were marked.",
+   "pathVariables": [
+    "chatId"
+   ],
+   "controller": "ChatController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/chats/{chatId}/unread",
+   "pathVariables": [
+    "chatId"
+   ],
+   "controller": "ChatController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/group-invites/{code}",
+   "pathVariables": [
+    "code"
+   ],
+   "controller": "GroupInviteController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/group-invites/{code}/join",
+   "pathVariables": [
+    "code"
+   ],
+   "controller": "GroupInviteController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups",
+   "query": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "description",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "memberIds",
+     "type": "List<String>",
+     "required": false
+    }
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/my-groups",
+   "controller": "GroupController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{groupId}",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{groupId}/admins",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{groupId}/admins/bulk",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{groupId}/admins/bulk",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{groupId}/admins/{userId}",
+   "pathVariables": [
+    "groupId",
+    "userId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/groups/{groupId}/description",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{groupId}/invite",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupInviteController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{groupId}/invite",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupInviteController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{groupId}/invite",
+   "summary": "Makes a new link and revokes the old one. Leave expiresInHours out for a link that never expires and maxUses out for one that anyone can use any number of times.",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupInviteController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{groupId}/invite/qr",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupInviteController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{groupId}/leave",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{groupId}/members",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{groupId}/members",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{groupId}/members/bulk",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{groupId}/members/bulk",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{groupId}/members/{userId}",
+   "pathVariables": [
+    "groupId",
+    "userId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/groups/{groupId}/name",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{groupId}/photo",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{groupId}/transfer-admin",
+   "pathVariables": [
+    "groupId"
+   ],
+   "controller": "GroupController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/media/files/{folder}/{month}/{name}",
+   "summary": "Public read for files returned by the upload endpoints (group photos and the like). No token, so plain image tags work. Unknown types are served as downloads, never rendered.",
+   "pathVariables": [
+    "folder",
+    "month",
+    "name"
+   ],
+   "controller": "MediaController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/media/upload",
+   "query": [
+    {
+     "name": "type",
+     "type": "string",
+     "required": false,
+     "default": "images"
+    }
+   ],
+   "multipart": [
+    {
+     "name": "file",
+     "type": "file",
+     "required": true
+    }
+   ],
+   "controller": "MediaController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/messages",
+   "summary": "Send text, or text plus a file in one request (multipart). For big files prefer POST /api/attachments, then send the attachmentId.",
+   "query": [
+    {
+     "name": "chatId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "content",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "messageType",
+     "type": "MessageType",
+     "required": false
+    },
+    {
+     "name": "file",
+     "type": "MultipartFile",
+     "required": false
+    },
+    {
+     "name": "attachmentId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "mediaUrl",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fileName",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fileSize",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "replyToMessageId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "mentionedUserIds",
+     "type": "List<String>",
+     "required": false
+    },
+    {
+     "name": "mentionAll",
+     "type": "boolean",
+     "required": false
+    },
+    {
+     "name": "latitude",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "longitude",
+     "type": "number",
+     "required": false
+    }
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/chat/{chatId}",
+   "pathVariables": [
+    "chatId"
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/messages/read/{messageId}",
+   "pathVariables": [
+    "messageId"
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/settings",
+   "controller": "MessageController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/messages/{messageId}",
+   "pathVariables": [
+    "messageId"
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/messages/{messageId}",
+   "pathVariables": [
+    "messageId"
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/messages/{messageId}/me",
+   "pathVariables": [
+    "messageId"
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/messages/{messageId}/reaction",
+   "pathVariables": [
+    "messageId"
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/messages/{messageId}/reaction",
+   "pathVariables": [
+    "messageId"
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/messages/{messageId}/reply",
+   "pathVariables": [
+    "messageId"
+   ],
+   "controller": "MessageController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/notifications",
+   "controller": "NotificationController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications",
+   "query": [
+    {
+     "name": "limit",
+     "type": "integer",
+     "required": false,
+     "default": "50"
+    }
+   ],
+   "controller": "NotificationController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/notifications/read-all",
+   "controller": "NotificationController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications/unread-count",
+   "controller": "NotificationController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/notifications/{id}",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "NotificationController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/notifications/{id}/read",
+   "pathVariables": [
+    "id"
+   ],
+   "controller": "NotificationController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/me",
+   "controller": "ProfileViewController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/views/my-stats",
+   "controller": "ProfileViewController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/views/stats",
+   "query": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "ProfileViewController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/views/stats/{userId}",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "ProfileViewController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/views/who-i-viewed",
+   "controller": "ProfileViewController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/views/who-viewed-me",
+   "controller": "ProfileViewController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/profile/views/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "ProfileViewController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/social/follow",
+   "body": {
+    "type": "SocialActionRequest",
+    "fields": [
+     {
+      "name": "targetId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reviewId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rating",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/follow/mutual/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/follow/status/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/social/like",
+   "body": {
+    "type": "SocialActionRequest",
+    "fields": [
+     {
+      "name": "targetId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reviewId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rating",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/like/status/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/my-followers",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/my-following",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/my-likers",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/my-likes",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/my-reviews",
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/my-written-reviews",
+   "controller": "SocialController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/social/review",
+   "body": {
+    "type": "SocialActionRequest",
+    "fields": [
+     {
+      "name": "targetId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reviewId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rating",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SocialController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/social/review",
+   "body": {
+    "type": "SocialActionRequest",
+    "fields": [
+     {
+      "name": "targetId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reviewId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rating",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/review/status/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/social/review/{reviewId}",
+   "pathVariables": [
+    "reviewId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/reviews/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/stats/{userId}",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/social/unfollow/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/social/unlike/{targetId}",
+   "pathVariables": [
+    "targetId"
+   ],
+   "controller": "SocialController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/status",
+   "summary": "Post a photo, video or audio status, with an optional caption. POST /api/status (multipart: file, caption, durationHours)",
+   "query": [
+    {
+     "name": "text",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "caption",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "backgroundColor",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "durationHours",
+     "type": "integer",
+     "required": false
+    }
+   ],
+   "multipart": [
+    {
+     "name": "file",
+     "type": "file",
+     "required": false
+    }
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/feed",
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/mine",
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/mine/past",
+   "query": [
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false,
+     "default": "0"
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false,
+     "default": "20"
+    }
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/settings",
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/user/{userId}",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/user/{userId}/past",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/status/{statusId}",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/{statusId}",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/{statusId}/comments",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/status/{statusId}/comments",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/status/{statusId}/comments/{commentId}",
+   "pathVariables": [
+    "statusId",
+    "commentId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/status/{statusId}/insights",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/status/{statusId}/like",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/status/{statusId}/like",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/status/{statusId}/reaction",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/status/{statusId}/reaction",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/status/{statusId}/view",
+   "pathVariables": [
+    "statusId"
+   ],
+   "controller": "StatusController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/storage-settings",
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/storage-settings/attachments",
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/storage-settings/attachments",
+   "body": {
+    "type": "StorageAttachmentsRequest",
+    "fields": [
+     {
+      "name": "mode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "root",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "networkMountPath",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "networkDirectory",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "networkRequireMount",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/storage-settings/attachments/check",
+   "body": {
+    "type": "StorageAttachmentsRequest",
+    "fields": [
+     {
+      "name": "mode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "root",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "networkMountPath",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "networkDirectory",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "networkRequireMount",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/storage-settings/browse",
+   "query": [
+    {
+     "name": "path",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/storage-settings/folders",
+   "body": {
+    "type": "StorageFolderRequest",
+    "fields": [
+     {
+      "name": "parent",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "name",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/storage-settings/recordings",
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/storage-settings/recordings",
+   "body": {
+    "type": "StorageRecordingsRequest",
+    "fields": [
+     {
+      "name": "subfolder",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "minFreeMb",
+      "type": "integer",
+      "required": false
+     }
+    ]
+   },
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "POST",
+   "path": "/api/storage-settings/recordings/check",
+   "body": {
+    "type": "StorageRecordingsRequest",
+    "fields": [
+     {
+      "name": "subfolder",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "minFreeMb",
+      "type": "integer",
+      "required": false
+     }
+    ]
+   },
+   "controller": "StorageSettingsController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/users",
+   "query": [
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false,
+     "default": "0"
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false,
+     "default": "50"
+    },
+    {
+     "name": "includeSelf",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    }
+   ],
+   "controller": "UserController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/users/me",
+   "controller": "UserController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/users/search",
+   "query": [
+    {
+     "name": "query",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "includeSelf",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    }
+   ],
+   "controller": "UserController"
+  },
+  {
+   "method": "GET",
+   "path": "/api/users/{userId}",
+   "pathVariables": [
+    "userId"
+   ],
+   "controller": "UserController"
+  },
+  {
+   "method": "GET",
+   "path": "/health",
+   "summary": "Full health check with component details",
+   "controller": "HealthController"
+  },
+  {
+   "method": "GET",
+   "path": "/health/live",
+   "summary": "Liveness probe for Kubernetes Used by livenessProbe in deployment",
+   "controller": "HealthController"
+  },
+  {
+   "method": "GET",
+   "path": "/health/ready",
+   "summary": "Readiness probe for Kubernetes Used by readinessProbe in deployment",
+   "controller": "HealthController"
+  },
+  {
+   "method": "GET",
+   "path": "/health/startup",
+   "summary": "Startup probe for Kubernetes Used by startupProbe in deployment",
+   "controller": "HealthController"
+  },
+  {
+   "method": "GET",
+   "path": "/info",
+   "summary": "Simplified info endpoint",
+   "controller": "HealthController"
+  }
+ ]
+}

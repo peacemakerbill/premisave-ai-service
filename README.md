@@ -1,0 +1,483 @@
+<div align="center">
+
+<img src="docs/assets/banner.svg" alt="Premisave AI. Ask once. It does the rounds." width="100%"/>
+
+<br/>
+
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
+[![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![MongoDB Spring Data](https://img.shields.io/badge/MongoDB-Spring_Data-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com)
+[![JWT shared with auth](https://img.shields.io/badge/JWT-shared_with_auth-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)](https://jwt.io)
+[![Maven Wrapper](https://img.shields.io/badge/Maven-Wrapper-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)](https://maven.apache.org)
+
+![Claude](https://img.shields.io/badge/Claude-Anthropic-D97757?style=flat-square&logo=anthropic&logoColor=white)
+![DeepSeek](https://img.shields.io/badge/DeepSeek-API-4D6BFE?style=flat-square)
+![OpenAI](https://img.shields.io/badge/OpenAI-ChatGPT-412991?style=flat-square&logo=openai&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)
+
+[![Last commit](https://img.shields.io/github/last-commit/peacemakerbill/premisave-ai-service?style=flat-square&color=14493B)](https://github.com/peacemakerbill/premisave-ai-service/commits/main)
+[![Issues](https://img.shields.io/github/issues/peacemakerbill/premisave-ai-service?style=flat-square&color=14493B)](https://github.com/peacemakerbill/premisave-ai-service/issues)
+[![Frontend](https://img.shields.io/badge/frontend-premisave__flutter__frontend-0E3B2F?style=flat-square&logo=flutter&logoColor=E3A72F)](https://github.com/peacemakerbill/premisave_flutter_frontend)
+
+**[Getting started](#getting-started)** &nbsp;|&nbsp; **[What it can do](#what-it-can-do)** &nbsp;|&nbsp; **[Console](#the-console)** &nbsp;|&nbsp; **[Providers](#choosing-the-model)** &nbsp;|&nbsp; **[Safety](#safety)** &nbsp;|&nbsp; **[API](#api-reference)** &nbsp;|&nbsp; **[Environment](#environment-variables)** &nbsp;|&nbsp; **[Known gaps](#known-gaps)**
+
+</div>
+
+<img src="docs/assets/divider.svg" alt="" width="100%"/>
+
+## Contents
+
+- [Overview](#overview)
+- [What it can do](#what-it-can-do)
+- [How a message is handled](#how-a-message-is-handled)
+- [Choosing the model](#choosing-the-model)
+- [Safety](#safety)
+- [The console](#the-console)
+- [Tags with @](#tags-with-)
+- [Where it sits](#where-it-sits)
+- [Connected to the Flutter app](#connected-to-the-flutter-app)
+- [API reference](#api-reference)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [The endpoint catalogue](#the-endpoint-catalogue)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [Known gaps](#known-gaps)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
+
+<img src="docs/assets/divider.svg" alt="" width="100%"/>
+
+## Overview
+
+**Premisave AI** is an agent for the whole Premisave platform. A person chats with it, in the console in a browser or in the Flutter app, and it can look things up, write reports, send emails and move money across the auth, messenger, listing, wallet, property, C2B and developer services.
+
+It has no powers of its own. It acts **as the person who is signed in**: it checks the same token the other services issue, and calls them with that token. If you cannot read a wallet or approve a lease, neither can the agent. Anything that changes data, sends an email or moves money shows an **approval card** first, and nothing runs until the person says yes.
+
+An administrator picks the model: **Claude**, **DeepSeek** or **OpenAI (ChatGPT)**. Keys can be set in `.env` or typed into the admin dashboard, which saves them encrypted and wins over `.env` until Reset is pressed.
+
+| Service | Port | Owns |
+|---|---|---|
+| `premisave-ai-service` (this one) | 8092 | Chats, approvals, reports, the audit trail, the model settings |
+| `premisave_auth_service` | 8080 | Accounts and the token everything trusts |
+| the other services | 8081 to 8091 | Messenger, listings, wallet, property, C2B, developer |
+
+<br/>
+
+## What it can do
+
+**Talk and act**
+- Answers questions from live data: "who owes rent this month", "what is my wallet balance", "which listings are still in draft"
+- Changes things after you approve: create a unit, answer an interest, move a booking, send money from your wallet
+- Writes **reports** (CSV, HTML, Markdown, JSON or text) you can view in the chat and download
+- Sends **email** from the Premisave mail account, always after you approve the recipients, the subject and the text
+- Knows the date: it asks the clock for "last month" or "this week" instead of guessing
+
+**Knows every service**
+- A catalogue of **913 endpoints** across the seven services, read from the controllers by `tool/scan_services.py`
+- Three tools find and use them: `search_api` (by words, with synonyms), `describe_api` (fields and rules) and `call_api`. `list_services`, `service_status`, `who_am_i` and `current_time` round them out. The model never has to know a path by heart
+- Run the scanner again after a service gains endpoints. No code changes are needed
+
+**Works the way a chat should**
+- `@` tags a service, a person or one of your reports, with a picker as you type
+- Attach pictures and text files (images up to 4 MB, text up to 2 MB). Paste or drop them too
+- Stop a run, ask again, edit your last message, rate an answer, pin, rename, archive and search chats
+- Several approval cards can wait at once. Answer them one by one or all together
+- A chat you leave keeps running. Come back, from another device if you like, and it is where you left it
+
+**Runs the platform's way**
+- One model setting for everyone, switched in the admin dashboard with a Test button
+- An audit trail of every call the agent made: who, what, when, the result and who approved it
+- Rate limit per person, a step limit per request and a block list of paths it may never call
+
+<img src="docs/assets/divider.svg" alt="" width="100%"/>
+
+## How a message is handled
+
+<img src="docs/assets/flow.svg" alt="The app sends a message, the AI service asks the model, the model asks for tools, an approval card waits for a yes, the results go back and the answer returns to the app." width="100%"/>
+
+The loop is small and strict:
+
+1. The message is saved and the chat is locked, so two runs never overlap.
+2. The model is asked with the chat so far and the list of tools.
+3. If it answers in words, the run ends. If it asks for tools, each call is classified.
+4. Calls that need a yes are saved as `PENDING_APPROVAL` and the run stops. It resumes when you answer.
+5. Approved calls run one at a time, as you, and their results go back to the model. Then step 2 again.
+6. A run stops after `AI_MAX_STEPS` model calls, or at once when you press Stop.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as Person
+    participant A as App or console
+    participant S as Premisave AI
+    participant M as Model (Claude, DeepSeek or OpenAI)
+    participant W as Wallet service
+
+    P->>A: "Send KES 500 to @Mary"
+    A->>S: POST /api/ai/chat
+    S->>M: the chat and the tools
+    M-->>S: call_api POST /wallet/transfer
+    S->>S: classify: MONEY, so it asks
+    S-->>A: message with a PENDING_APPROVAL call
+    A-->>P: approval card with the exact call
+    P->>A: Approve and send money
+    A->>S: POST .../decisions { callId: true }
+    S->>W: POST /wallet/transfer with the person's own token
+    W-->>S: transfer done
+    S->>M: the result
+    M-->>S: "Done, KES 500 sent to Mary"
+    A->>S: GET .../messages?since=...
+    S-->>A: the final answer
+```
+
+A call that was **running** when the server stopped is marked `ERROR` and is never repeated, so a restart can never send money twice.
+
+<br/>
+
+## Choosing the model
+
+<img src="docs/assets/providers.svg" alt="Three providers, Claude, DeepSeek and ChatGPT, feed one router. The router reads the active provider from the admin dashboard first, then the env file, then a default." width="100%"/>
+
+| Provider | Setting | Default model | Wire format |
+|---|---|---|---|
+| Claude (Anthropic) | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | `/v1/messages` |
+| DeepSeek | `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` | `deepseek-v4-pro` | `/chat/completions` |
+| OpenAI (ChatGPT) | `OPENAI_API_KEY`, `OPENAI_MODEL` | `gpt-6.2-sol` | `/chat/completions` |
+
+The default model names are only starting points. Model names change often, so open **Admin**, press **Load models** next to the key and pick one from the list the provider returns, then press **Test connection**.
+
+Where a value comes from, first match wins:
+
+1. **The admin dashboard.** Saved in MongoDB. Keys are encrypted with AES-GCM and shown again only as their last four characters.
+2. **`.env`**, or the process environment.
+3. A built in default (model names and addresses only, never a key).
+
+**Reset to .env** deletes the saved value, so the file applies again. With `AI_FALLBACK=true`, a provider that is down, busy or has a bad key is skipped and the next one with a key is tried. A busy provider (`429` or `5xx`) is retried three times first.
+
+Provider details the service handles for you: DeepSeek's `reasoning_content` is kept with its tool calls, OpenAI is called with `max_completion_tokens`, a model that rejects a temperature is retried without one, and DeepSeek, which cannot see pictures, gets a note that the picture was left out.
+
+<img src="docs/assets/divider.svg" alt="" width="100%"/>
+
+## Safety
+
+<img src="docs/assets/safety.svg" alt="Seven checks in order: the token, a clean path, the block list, a risk class, your approval, your own permissions on the service, and the audit trail." width="100%"/>
+
+<img src="docs/assets/approval.svg" alt="A call from the model is classified, shown to the person as an approval card, run with their own token and its result returned. Declined and interrupted calls are never repeated." width="100%"/>
+
+**Risk classes.** `ToolPolicy` reads the method and the words in the path. `GET` is a read. A write is a `POST`, `PUT` or `PATCH`. A `DELETE` is a delete. A path with a word such as `transfer`, `deposit`, `withdraw`, `payment`, `payout`, `refund`, `escrow`, `credit`, `debit`, `stk`, `settle`, `disburse`, `charge`, `collect` or `deduct`, and a booking that takes or returns payment, is **money**. Sending an email is its own class.
+
+| Class | `WRITES` | `SENSITIVE` | `MONEY_ONLY` |
+|---|---|---|---|
+| read, safe | runs | runs | runs |
+| write | asks | runs | runs |
+| delete | asks | asks | runs |
+| money | **asks** | **asks** | **asks** |
+| email | **asks** | **asks** | **asks** |
+
+`AI_CONFIRM_MODE` only decides about writes and deletes. Money and emails always ask. **Move money** in Admin (`AI_ALLOW_MONEY=false`) makes the agent refuse every money call, even with a yes.
+
+**The block list.** Paths the agent may never call, whoever asks: sign in, sign up, refresh and password paths, social sign in, webhooks and callbacks (a model should never pretend to be M-Pesa), every service's `/internal/**` and settings endpoints, test tokens, the console and actuator. `*` is one part of a path and `**` is anything. The list is `AI_BLOCKED_PATHS`, with a safe default in `application.yml`.
+
+**A clean path.** Placeholders are filled from `path_params` and encoded. A path with `..`, `//`, `;`, a backslash, an encoded dot or slash, or a full address is refused, so a call can only ever reach its own service.
+
+**Secrets stay hidden.** Anything in a request or result that looks like a password, token, key, PIN or OTP is replaced before it reaches the screen. Provider keys never come back from the server.
+
+**An audit trail.** Every call the agent runs or refuses is recorded with the person, the service, the method, the path, the risk, the status, who approved it and how long it took. Administrators read it in Admin.
+
+<br/>
+
+## The console
+
+The service serves its own console at `/console`. It needs no build step.
+
+| Do this | Where |
+|---|---|
+| Sign in with a Premisave account, a developer account, or a pasted token | the sign in card |
+| Chat, tag with `@`, attach files, use `/` commands | the main screen |
+| Approve or decline a call | the card under the message |
+| See the reports the agent wrote, view them, download them | Reports |
+| See which services it can reach and which are up | Services |
+| Choose the model, add keys, test, set the rules, read the audit trail | Admin (administrators only) |
+
+Slash commands: `/new`, `/stop`, `/retry`, `/services`, `/reports`, `/help`.
+
+Signing in with a developer account lets the agent reach the developer service. Signing in with a Premisave account and adding a developer token as well lets it reach both, and the console sends the second one in the `X-Developer-Token` header. The password is sent to the auth service (or the developer service) and never stored; only the token is kept, in the browser's session storage, or in local storage if "keep me signed in" is ticked.
+
+The console is plain HTML, CSS and JavaScript with a strict content security policy (no inline script, no outside script). Markdown from the model is escaped first, so nothing the model writes can run in the page.
+
+<br/>
+
+## Tags with @
+
+Type `@` in the message box.
+
+| Kind | What it does |
+|---|---|
+| Service | Points the agent at that service, for example `@wallet` |
+| Person | A Premisave account found through people search. The agent gets their id and email, so "send KES 500 to @Mary" needs no guessing |
+| Report | A report the agent wrote earlier. Its text is added to your message |
+
+Tags are checked on the server. A service tag must name a real service and a report tag must be one of yours, or it is dropped. A person tag is passed as it is sent, so the agent still uses its own token to read anything about that person.
+
+<img src="docs/assets/divider.svg" alt="" width="100%"/>
+
+## Where it sits
+
+<img src="docs/assets/services.svg" alt="The Flutter app on the left and the eight Premisave services on the right with their ports and the setting that holds each address. Premisave AI is picked out." width="100%"/>
+
+Six services trust the token the auth-service issues, and this one accepts it too. It also accepts a developer token. It then calls the others with whichever token it was given.
+
+```mermaid
+flowchart TD
+    Console["Console (browser)"] -->|"Bearer token"| AI[Premisave AI Service]
+    App["Flutter app"] -->|"Bearer token, X-Developer-Token"| AI
+    AI --> Mongo[("MongoDB: conversations, messages, reports,<br/>audit, settings, attachments")]
+    AI -->|"HTTPS, your own key"| LLM["Claude, DeepSeek or OpenAI"]
+    AI -->|"the person's token"| Auth["auth :8080"]
+    AI -->|"the person's token"| Msg["messenger :8081"]
+    AI -->|"the person's token"| List["listing :8082"]
+    AI -->|"the person's token"| Wal["wallet :8084"]
+    AI -->|"the person's token"| Prop["property :8085"]
+    AI -->|"the person's token"| C2B["c2b :8090"]
+    AI -->|"developer token"| Dev["developer :8091"]
+    AI -.SMTP.-> Mail[/"Mail server"/]
+```
+
+<br/>
+
+## Connected to the Flutter app
+
+<img src="docs/assets/connect.svg" alt="A screen asks a provider, which asks the repository, which uses ApiClient to call the ai-service." width="100%"/>
+
+The app finds the service through `AI_URL` (default `http://localhost:8092`). It uses the same client and sign in as every other screen, and adds the developer token as a second header when the person has connected one. The chat screen has the conversation list, the `@` picker, attachments, approval cards, report download and the same follow-the-run polling as the console. Administrators get an AI settings screen with the provider, the keys, the model list and the Test button.
+
+<img src="docs/assets/divider.svg" alt="" width="100%"/>
+
+## API reference
+
+Every answer uses the platform envelope `{ "success", "message", "data", "timestamp" }`. Everything under `/api/ai` and `/admin/ai` needs `Authorization: Bearer <token>`. Send `X-Timezone` (for example `Africa/Nairobi`) so "today" means the person's today, and `X-Developer-Token` to add a developer account.
+
+### Chat
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/api/ai/status` | Who is signed in, the active provider, the tools and the services they can reach |
+| `GET` | `/api/ai/conversations?archived=&query=&limit=` | The person's chats, pinned first |
+| `POST` | `/api/ai/conversations` | Start an empty chat `{ title? }` |
+| `GET` `PATCH` `DELETE` | `/api/ai/conversations/{id}` | Read, change `{ title, pinned, archived }`, delete |
+| `GET` | `/api/ai/conversations/{id}/messages?since=` | All messages, or only those changed after `since`. Returns `serverTime` for the next poll |
+| `POST` | `/api/ai/chat` | Send `{ conversationId?, text, attachmentIds?, mentions? }`. Starts the run and returns at once |
+| `POST` | `/api/ai/conversations/{id}/messages/{messageId}/decisions` | Answer approval cards `{ decisions: { callId: true or false } }` |
+| `POST` | `/api/ai/conversations/{id}/stop` | Stop a run, or close a chat that is waiting |
+| `POST` | `/api/ai/conversations/{id}/regenerate` | Throw away the last answer and ask again |
+| `PUT` | `/api/ai/conversations/{id}/messages/{messageId}` | Edit one of your messages `{ text }`. Everything after it is removed and the agent asks again |
+| `PUT` | `/api/ai/conversations/{id}/messages/{messageId}/feedback` | `{ value: "UP" or "DOWN" or "" }` |
+| `POST` | `/api/ai/attachments` | A multipart `file`. Images up to 4 MB, text up to 2 MB, others `415` |
+| `GET` | `/api/ai/mentions?query=` | Services, people and reports for the `@` picker |
+
+A chat has a `runState`: `IDLE`, `RUNNING`, `WAITING_APPROVAL` or `ERROR`. A tool call has a `status`: `PENDING_APPROVAL`, `APPROVED`, `RUNNING`, `DONE`, `ERROR` or `DENIED`. `POST /api/ai/chat` answers `409` while a run is still going.
+
+### Reports
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/api/ai/reports?limit=` | The person's reports |
+| `GET` | `/api/ai/reports/{id}` | One report with its text |
+| `GET` | `/api/ai/reports/{id}/download` | The file, with its own content type and `Content-Disposition` |
+| `DELETE` | `/api/ai/reports/{id}` | Delete |
+
+### Services and catalogue
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/api/ai/services/health` | Pings each service the person can reach |
+| `GET` | `/api/ai/catalog/services` | The services and how many endpoints each has |
+| `GET` | `/api/ai/catalog/search?query=&service=&method=&limit=` | Find endpoints by words |
+
+### Sign in helpers
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/api/ai/auth/signin` | Forwards `{ email, password }` to the auth service, so the console can sign in. 10 tries a minute per address |
+| `POST` | `/api/ai/auth/developer-signin` | The same for a developer account |
+
+### Admin (administrators only)
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/admin/ai/settings` | Every setting with its value, where it came from and its `.env` name. Keys are masked |
+| `PUT` | `/admin/ai/settings/{key}` | Save `{ value }`. A saved value wins over `.env` |
+| `DELETE` | `/admin/ai/settings/{key}` | Reset to `.env` |
+| `POST` | `/admin/ai/test` | Try a provider `{ provider, apiKey?, model? }` with a one word question |
+| `POST` | `/admin/ai/models` | List the models a key can use `{ provider, apiKey? }` |
+| `GET` | `/admin/ai/audit?userId=&limit=` | The audit trail |
+| `GET` | `/admin/ai/stats` | Counts |
+| `POST` | `/admin/ai/catalog/reload` | Read the catalogue files again |
+
+Health: `GET /actuator/health`.
+
+<br/>
+
+## Getting Started
+
+### Prerequisites
+
+- Java 21
+- A MongoDB (local or Atlas)
+- The auth-service running, and the `JWT_SECRET` it uses
+- At least one model key: Anthropic, DeepSeek or OpenAI (you can add it later in Admin)
+
+### Installation
+
+```bash
+git clone https://github.com/peacemakerbill/premisave-ai-service.git
+cd premisave-ai-service
+cp .env.example .env
+```
+
+Edit `.env`: set `JWT_SECRET` to the same value as the auth-service, point the `*_SERVICE_URL` values at your services, and add a key. Then:
+
+```bash
+./mvnw clean package
+java -jar target/premisave-ai-service-0.0.1-SNAPSHOT.jar
+```
+
+Open `http://localhost:8092/console`. The service reads `.env` from the folder you start it in.
+
+With Docker, `docker compose up --build` starts the service and its own MongoDB (see [deploy/README.md](deploy/README.md)).
+
+### Making an administrator
+
+Admin is shown to anyone whose token carries a role listed in `AI_ADMIN_ROLES` (default `ADMIN`). Sign in with an auth-service administrator account.
+
+<br/>
+
+## Environment Variables
+
+Names are capitals with no `SPRING_` prefix. The full annotated list is in [`.env.example`](.env.example).
+
+| Variable | Default | Notes |
+|---|---|---|
+| `SERVER_PORT` | `8092` | |
+| `MONGODB_URI` | `mongodb://localhost:27017/premisave_ai` | |
+| `JWT_SECRET` | none | Must equal the auth-service's secret |
+| `DEVELOPER_JWT_SECRET`, `DEVELOPER_JWT_ISSUER` | none, `premisave-developer` | Only for developer sign in |
+| `AI_ADMIN_ROLES` | `ADMIN` | Roles that may open Admin |
+| `AI_ENCRYPTION_KEY` | `JWT_SECRET` | Encrypts keys saved from the dashboard |
+| `CORS_ALLOWED_ORIGINS` | `*` | Set the app's address in production |
+| `AUTH_SERVICE_URL` and six more | `http://localhost:8080` to `8091` | Where each service answers |
+| `AI_PROVIDER` | `ANTHROPIC` | `ANTHROPIC`, `DEEPSEEK` or `OPENAI` |
+| `AI_FALLBACK` | `false` | Try the other providers when one fails |
+| `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `OPENAI_API_KEY` | none | |
+| `ANTHROPIC_MODEL`, `DEEPSEEK_MODEL`, `OPENAI_MODEL` | see above | |
+| `ANTHROPIC_BASE_URL`, `DEEPSEEK_BASE_URL`, `OPENAI_BASE_URL` | the providers' | For a proxy, Azure or a compatible server |
+| `AI_ENABLED` | `true` | Switches the whole agent |
+| `AI_CONFIRM_MODE` | `WRITES` | `WRITES`, `SENSITIVE` or `MONEY_ONLY` |
+| `AI_INSTRUCTIONS` | empty | House rules added to the agent's instructions |
+| `AI_MAX_STEPS` | `12` | Model calls per request |
+| `AI_MAX_TOKENS`, `AI_TEMPERATURE` | `4096`, empty | |
+| `AI_HISTORY_MESSAGES` | `40` | Earlier messages the model sees |
+| `AI_RESULT_MAX_CHARS` | `12000` | Longer tool answers are cut |
+| `AI_RATE_LIMIT_PER_MINUTE` | `30` | Per person. `0` is no limit |
+| `AI_TIMEZONE` | `Africa/Nairobi` | Used when the app sends none |
+| `AI_ALLOW_MONEY` | `true` | `false` refuses every money call |
+| `AI_TOOL_CALL_API`, `AI_TOOL_SEND_EMAIL`, `AI_TOOL_REPORTS` | `true` | Switch a tool off |
+| `AI_EMAIL_ALLOWED_DOMAINS` | empty | Comma separated. Empty allows any |
+| `AI_BLOCKED_PATHS` | built in list | Replaces the list |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Gmail, `587`, empty | The `send_email` tool. Gmail needs an App Password |
+| `AI_CATALOG_DIR` | empty | A folder of newer endpoint files |
+
+<br/>
+
+## The endpoint catalogue
+
+The agent finds endpoints in a catalogue built into the jar at `src/main/resources/catalog`. `tool/scan_services.py` writes it by reading the controllers of each repository as text, so no service has to run.
+
+```bash
+python3 tool/scan_services.py /home/graham218/MyProjects/premisave
+```
+
+Then rebuild, or write to another folder, set `AI_CATALOG_DIR` to it and press the reload button in the Services window (or `POST /admin/ai/catalog/reload`). The scan covers 913 endpoints today.
+
+<br/>
+
+## Testing
+
+```bash
+./mvnw test
+```
+
+The tests use JUnit 5 with no mocking library. They cover the risk and block rules, request and path hardening, the catalogue search, token checks, the settings precedence and encryption, the Anthropic and OpenAI wire formats, provider fallback, the agent loop (approval, decline, stop, resume after a restart, the step limit, a failing tool), the history window, the secret redaction and the tools.
+
+<br/>
+
+## Project Structure
+
+```text
+premisave-ai-service/
+  src/main/java/com/premisave/ai/
+    agent/       the loop, prompt, history window, mentions, attachments
+    catalog/     the endpoint catalogue and its search
+    config/      clock, executor, CORS, the console redirect
+    llm/         Anthropic and OpenAI style clients, the router, retries
+    model/       conversations, messages, tool calls, reports, audit
+    security/    token checks, the current person, rate limits
+    settings/    admin settings, encryption, the precedence rules
+    store/       MongoDB stores
+    tools/       search, describe, call, email, reports, policy, gateway
+    util/        small helpers and the response envelope
+    web/         the controllers
+  src/main/resources/
+    application.yml
+    catalog/     913 endpoints, one JSON file per service
+    static/console/   the browser console
+  src/test/java/ the tests
+  tool/          scan_services.py and the README picture generator
+  docs/assets/   the pictures in this file
+  deploy/        deploy notes and per environment values
+  Dockerfile, docker/, docker-compose*.yml, .github/workflows/
+```
+
+<br/>
+
+## Known Gaps
+
+- The model names above were current when this was written. Pick the one you want in Admin with Load models.
+- Answers arrive when a run finishes a step, not word by word. The app follows a run by polling every second or so.
+- The agent can call any endpoint in the catalogue that is not blocked, but it cannot upload a file to a service. For an endpoint that takes an upload it says so and leaves it to the person.
+- The service has not been run against real model providers or the live Premisave services from the build environment that produced it. Press Test connection in Admin, then try a read first.
+
+<br/>
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Run `./mvnw test`
+4. Open a Pull Request
+
+<br/>
+
+## License
+
+No license has been chosen yet. Add a `LICENSE` file to the repository root to make one official.
+
+<br/>
+
+## Author
+
+<div align="center">
+
+<img src="https://wsrv.nl/?url=github.com/peacemakerbill.png&w=100&h=100&fit=cover&mask=circle&output=png" width="100" height="100" alt="peacemakerbill"/>
+
+**Bill Graham Peacemaker**
+
+[![GitHub](https://img.shields.io/badge/GitHub-peacemakerbill-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/peacemakerbill)
+
+</div>
+
+<br/>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=120&section=footer" alt="footer" width="100%"/>
