@@ -386,7 +386,7 @@ Names are capitals with no `SPRING_` prefix. The full annotated list is in [`.en
 | `AI_TOOL_CALL_API`, `AI_TOOL_SEND_EMAIL`, `AI_TOOL_REPORTS` | `true` | Switch a tool off |
 | `AI_EMAIL_ALLOWED_DOMAINS` | empty | Comma separated. Empty allows any |
 | `AI_BLOCKED_PATHS` | built in list | Replaces the list |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Gmail, `587`, empty | The `send_email` tool. Gmail needs an App Password |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Gmail, `587`, empty | The `send_email` tool. Gmail needs an App Password. The password may be quoted or plain, and `GMAIL_USERNAME` and `GMAIL_PASSWORD` from the auth service work as well |
 | `AI_CATALOG_DIR` | empty | A folder of newer endpoint files |
 
 <br/>
