@@ -483,6 +483,18 @@ class AgentLoopTest {
     }
 
     @Test
+    void aTaggedPersonKeepsTheirPictureOnlyWhenItIsAnAddress() {
+        f.llm.say("ok");
+        List<Mention> tags = List.of(new Mention("PERSON", "user-bob", "Bob", "bob@example.com", "https://cdn.example.com/bob.jpg"),
+                new Mention("PERSON", "user-eve", "Eve", "eve@example.com", "javascript:alert(1)"),
+                new Mention("PERSON", "user-amy", "Amy", "amy@example.com", "/files/amy.png"));
+        AgentService.Sent s = f.agent.send(f.alice, null, "ask @Bob and @Eve and @Amy", null, tags, TZ);
+        assertEquals("https://cdn.example.com/bob.jpg", s.message().mentions.get(0).picture);
+        assertNull(s.message().mentions.get(1).picture);
+        assertEquals("/files/amy.png", s.message().mentions.get(2).picture);
+    }
+
+    @Test
     void attachedFilesAreReadButOnlyYourOwn() {
         Attachment mine = new Attachment();
         mine.id = "att-1";

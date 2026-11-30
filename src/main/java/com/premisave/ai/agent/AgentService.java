@@ -290,6 +290,13 @@ public class AgentService {
         return out;
     }
 
+    /** A profile picture address worth keeping: a web address or a path on the server, not too long, otherwise nothing. */
+    private static String picture(String value) {
+        String v = Text.orEmpty(value).trim();
+        boolean address = v.startsWith("https://") || v.startsWith("http://") || v.startsWith("/");
+        return address && v.length() <= 500 && v.indexOf(' ') < 0 ? v : null;
+    }
+
     /** Keeps only tags that are real: known services, the person's own reports, and accounts with an id. */
     private List<Mention> mentions(Principal who, List<Mention> wanted) {
         List<Mention> out = new ArrayList<>();
@@ -314,7 +321,7 @@ public class AgentService {
                 }
                 case "PERSON" -> {
                     if (!Text.blank(t.id) && t.id.length() <= 100) {
-                        out.add(new Mention("PERSON", t.id.trim(), Text.clip(Text.orEmpty(t.label).trim(), 120), Text.clip(Text.orEmpty(t.email).trim(), 160)));
+                        out.add(new Mention("PERSON", t.id.trim(), Text.clip(Text.orEmpty(t.label).trim(), 120), Text.clip(Text.orEmpty(t.email).trim(), 160), picture(t.picture)));
                     }
                 }
                 default -> {

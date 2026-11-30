@@ -77,6 +77,7 @@ public final class Views {
             f.put("id", t.id);
             f.put("label", t.label);
             f.put("email", t.email);
+            f.put("picture", t.picture);
             tags.add(f);
         }
         m.put("mentions", tags);

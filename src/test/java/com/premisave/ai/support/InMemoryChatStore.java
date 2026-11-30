@@ -233,7 +233,7 @@ public class InMemoryChatStore implements ChatStore {
         }
         o.mentions = new ArrayList<>();
         for (Mention t : m.mentions) {
-            o.mentions.add(new Mention(t.kind, t.id, t.label, t.email));
+            o.mentions.add(new Mention(t.kind, t.id, t.label, t.email, t.picture));
         }
         return o;
     }
