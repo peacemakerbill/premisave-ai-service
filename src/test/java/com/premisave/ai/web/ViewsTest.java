@@ -79,10 +79,11 @@ class ViewsTest {
         r.id = "c2";
         r.name = "create_report";
         r.status = ToolCallRecord.DONE;
-        r.output = "{\"reportId\":\"rep-1\",\"title\":\"Rent\",\"format\":\"csv\",\"filename\":\"rent.csv\",\"downloadUrl\":\"/api/ai/reports/rep-1/download\"}";
+        r.output = "{\"reportId\":\"rep-1\",\"title\":\"Rent\",\"format\":\"csv\",\"filename\":\"rent.csv\",\"bytes\":12345,\"downloadUrl\":\"/api/ai/reports/rep-1/download\"}";
         Map<String, Object> m = Views.toolCall(r);
         assertEquals("report", m.get("kind"));
         assertEquals("rep-1", ((Map<?, ?>) m.get("report")).get("id"));
+        assertEquals(12345L, ((Map<?, ?>) m.get("report")).get("size"));
         assertFalse(m.toString().contains("downloadUrl") || m.toString().contains("/api/ai"), m.toString());
     }
 

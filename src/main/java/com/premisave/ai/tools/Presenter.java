@@ -262,6 +262,7 @@ public final class Presenter {
         m.put("title", Js.str(out, "title"));
         m.put("format", Js.str(out, "format"));
         m.put("filename", Js.str(out, "filename"));
+        m.put("size", out.path("bytes").asLong(0));
         return m;
     }
 }

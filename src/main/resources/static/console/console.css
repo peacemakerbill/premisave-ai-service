@@ -313,3 +313,11 @@ table.grid td.mono, .mono { font-family: var(--mono); font-size: 12px; overflow-
 .helplist li { display: flex; gap: 12px; }
 .helplist code { font-family: var(--mono); background: var(--panel2); padding: 1px 7px; border-radius: 6px; min-width: 84px; text-align: center; }
 .csv-wrap { overflow: auto; max-height: 58vh; border: 1px solid var(--line); border-radius: var(--radius-s); }
+
+/* my settings, file previews */
+.modal-body h4.sec { margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--ink3); }
+.modal-body h4.sec:first-child { margin-top: 0; }
+.field .row.between { justify-content: space-between; align-items: center; margin-top: 6px; }
+.field .row.between .hint { margin: 0; }
+.field textarea { width: 100%; resize: vertical; }
+.report-img { display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--radius-s); background: #fff; }

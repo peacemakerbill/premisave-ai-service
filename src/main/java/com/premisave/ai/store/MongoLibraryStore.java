@@ -37,6 +37,7 @@ public class MongoLibraryStore implements LibraryStore {
     public List<Report> reports(String userId, int limit) {
         Query q = Query.query(Criteria.where("userId").is(userId)).with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(Math.max(1, Math.min(limit, 200)));
         q.fields().exclude("content");
+        q.fields().exclude("dataBase64");
         return mongo.find(q, Report.class);
     }
 

@@ -4,6 +4,7 @@ import com.premisave.ai.mail.Attachment;
 import com.premisave.ai.mail.EmailComposer;
 import com.premisave.ai.mail.EmailTemplates;
 import com.premisave.ai.model.AuditEntry;
+import com.premisave.ai.files.ReportFiles;
 import com.premisave.ai.model.Report;
 import com.premisave.ai.settings.SettingsCatalog;
 import com.premisave.ai.settings.SettingsService;
@@ -189,7 +190,7 @@ public class SendEmailTool implements Tool {
             if (r == null) {
                 return "There is no report with the id " + Text.clip(id, 60) + " among this person's reports.";
             }
-            byte[] data = String.valueOf(r.content).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] data = ReportFiles.bytesOf(r);
             total += data.length;
             if (total > MAX_ATTACHED_BYTES) {
                 return "The reports are too large to send by email (the limit is 5 MB together).";

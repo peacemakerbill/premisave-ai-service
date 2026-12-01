@@ -11,6 +11,7 @@ import com.premisave.ai.llm.ProviderRouter;
 import com.premisave.ai.mail.ActionReceipts;
 import com.premisave.ai.mail.EmailComposer;
 import com.premisave.ai.mail.EmailTemplates;
+import com.premisave.ai.prefs.PreferenceService;
 import com.premisave.ai.security.Principal;
 import com.premisave.ai.security.RateLimiter;
 import com.premisave.ai.settings.SecretBox;
@@ -41,9 +42,11 @@ public class Fixture {
     public final InMemorySettingStore settingRows = new InMemorySettingStore();
     public final InMemoryChatStore chats = new InMemoryChatStore();
     public final InMemoryLibraryStore library = new InMemoryLibraryStore();
+    public final InMemoryPreferenceStore prefRows = new InMemoryPreferenceStore();
     public final ScriptedLlm llm = new ScriptedLlm(ProviderId.ANTHROPIC);
     public final FakeTransport http = new FakeTransport();
     public final SettingsService settings;
+    public final PreferenceService prefs;
     public final ApiCatalog catalog;
     public final ToolPolicy policy;
     public final ServiceGateway gateway;
@@ -78,6 +81,7 @@ public class Fixture {
             env.withProperty("ai.services." + id + ".url", "http://" + id + ".test");
         }
         settings = new SettingsService(settingRows, new SecretBox("test-encryption-key"), new SettingsCatalog(), env);
+        prefs = new PreferenceService(prefRows, settings);
         catalog = new ApiCatalog((Path) null);
         policy = new ToolPolicy(settings);
         gateway = new ServiceGateway(new ServiceRegistry(env), http);
@@ -89,7 +93,7 @@ public class Fixture {
         all.addAll(more);
         tools = new ToolRegistry(all, settings);
         router = new ProviderRouter(settings, List.of(llm));
-        runner = new AgentRunner(chats, library, router, tools, policy, new PromptBuilder(catalog, settings), settings, new ActionReceipts(mailer, composer, settings));
+        runner = new AgentRunner(chats, library, router, tools, policy, new PromptBuilder(catalog, settings, prefs), settings, new ActionReceipts(mailer, composer, prefs));
         conversations = new ConversationService(chats);
         agent = new AgentService(chats, library, conversations, runner, router, settings, new RateLimiter(Clock.systemUTC()), Runnable::run);
     }

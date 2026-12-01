@@ -3,9 +3,8 @@ package com.premisave.ai.mail;
 import com.premisave.ai.mail.EmailTemplates.Rendered;
 import com.premisave.ai.mail.EmailTemplates.Row;
 import com.premisave.ai.model.ToolCallRecord;
+import com.premisave.ai.prefs.PreferenceService;
 import com.premisave.ai.security.Principal;
-import com.premisave.ai.settings.SettingsCatalog;
-import com.premisave.ai.settings.SettingsService;
 import com.premisave.ai.tools.Mailer;
 import com.premisave.ai.tools.Presenter;
 
@@ -20,7 +19,7 @@ import java.util.List;
 
 /**
  * An email record of what the agent did for a person: money moved, something deleted, data changed. It goes only to the signed in person's own
- * address, only after the action worked, and only when an administrator switches receipts on (off by default). It lists the plain facts the
+ * address, only after the action worked, and only when the person wants them: they follow the workspace setting (off by default) unless the person chose on or off for themselves. It lists the plain facts the
  * approval card showed, never an endpoint or a payload. A receipt that cannot be sent never disturbs the chat.
  */
 @Component
@@ -30,12 +29,12 @@ public class ActionReceipts {
 
     private final Mailer mailer;
     private final EmailComposer composer;
-    private final SettingsService settings;
+    private final PreferenceService preferences;
 
-    public ActionReceipts(Mailer mailer, EmailComposer composer, SettingsService settings) {
+    public ActionReceipts(Mailer mailer, EmailComposer composer, PreferenceService preferences) {
         this.mailer = mailer;
         this.composer = composer;
-        this.settings = settings;
+        this.preferences = preferences;
     }
 
     /** True for a call that earns a receipt. */
@@ -49,7 +48,7 @@ public class ActionReceipts {
     /** Sends the receipt of [rec] when it is wanted and switched on. Never throws. */
     public void afterRun(Principal who, ToolCallRecord rec, String timezone) {
         try {
-            if (!wanted(rec) || who == null || who.email() == null || who.email().isBlank() || !on() || !mailer.configured()) {
+            if (!wanted(rec) || who == null || who.email() == null || who.email().isBlank() || !preferences.wantsReceipts(who) || !mailer.configured()) {
                 return;
             }
             String title = switch (String.valueOf(rec.risk)) {
@@ -69,11 +68,6 @@ public class ActionReceipts {
         } catch (Exception e) {
             log.warn("The receipt could not be sent: {}", e.toString());
         }
-    }
-
-    /** Off unless it says true: a missing value must never switch receipts on. */
-    private boolean on() {
-        return "true".equalsIgnoreCase(settings.get(SettingsCatalog.EMAIL_RECEIPTS).trim());
     }
 
     private static ZoneId zone(String timezone) {

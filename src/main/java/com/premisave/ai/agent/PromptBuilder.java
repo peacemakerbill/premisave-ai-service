@@ -2,6 +2,7 @@ package com.premisave.ai.agent;
 
 import com.premisave.ai.catalog.ApiCatalog;
 import com.premisave.ai.catalog.ServiceInfo;
+import com.premisave.ai.prefs.PreferenceService;
 import com.premisave.ai.security.Principal;
 import com.premisave.ai.settings.SettingsCatalog;
 import com.premisave.ai.settings.SettingsService;
@@ -20,10 +21,12 @@ public class PromptBuilder {
 
     private final ApiCatalog catalog;
     private final SettingsService settings;
+    private final PreferenceService preferences;
 
-    public PromptBuilder(ApiCatalog catalog, SettingsService settings) {
+    public PromptBuilder(ApiCatalog catalog, SettingsService settings, PreferenceService preferences) {
         this.catalog = catalog;
         this.settings = settings;
+        this.preferences = preferences;
     }
 
     public String system(Principal who, String timezone) {
@@ -53,7 +56,7 @@ public class PromptBuilder {
                 .append("- Never invent ids, names, amounts, balances or results. If you do not have a value, look it up or ask. If a call fails, read the error, fix the cause once, and if it still fails tell the person plainly what happened, without technical details. Do not repeat the same failing call.\n")
                 .append("- You may call several tools at once when they do not depend on each other.\n")
                 .append("- For a question that needs data from several places (a summary, a comparison, a report), gather everything first, check the numbers add up, then answer.\n")
-                .append("- Use create_report when the person asks for a file, or when the result is long. Use csv for tables, markdown or html for readable reports. Give the key numbers in your answer too.\n")
+                .append("- When the person asks for a file, a document, a report, a sheet or a chart, make a real file with create_report and never paste HTML or raw file contents into the chat for them to copy. Use pdf for a report to read or share, docx to edit, xlsx for figures and tables, csv for a plain export, png for a chart. To email it, create the file first, then pass its reportId to send_email as report_ids. Give the key numbers in your answer too.\n")
                 .append("- Use current_time for any date arithmetic such as last month. Never guess today's date.\n");
 
         sb.append("\n## Changes, money and email\n")
@@ -87,6 +90,8 @@ public class PromptBuilder {
         if (!extra.isBlank()) {
             sb.append("\n## House rules from the administrator\n").append(extra.trim()).append('\n');
         }
+
+        sb.append(preferences.promptNote(who));
 
         sb.append("\n## Now\n").append(now(timezone)).append('\n');
         return sb.toString();

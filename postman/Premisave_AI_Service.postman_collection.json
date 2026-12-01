@@ -1671,6 +1671,98 @@
             "description": "`GET /api/ai/reports/{id}/download`\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
           },
           "response": []
+        },
+        {
+          "name": "Delete preference",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_ai}}/api/ai/preferences",
+              "host": [
+                "{{base_url_ai}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "preferences"
+              ]
+            },
+            "description": "`DELETE /api/ai/preferences`\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+          },
+          "response": []
+        },
+        {
+          "name": "List preferences",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_ai}}/api/ai/preferences",
+              "host": [
+                "{{base_url_ai}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "preferences"
+              ]
+            },
+            "description": "`GET /api/ai/preferences`\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+          },
+          "response": []
+        },
+        {
+          "name": "Update preference",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url_ai}}/api/ai/preferences",
+              "host": [
+                "{{base_url_ai}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "preferences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enterToSend\": true,\n  \"stepsOpen\": false,\n  \"defaultFile\": \"pdf\",\n  \"emailReceipts\": \"follow\",\n  \"instructions\": \"Keep answers short. Show amounts in KES.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`PUT /api/ai/preferences`\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
+          },
+          "response": []
         }
       ]
     },

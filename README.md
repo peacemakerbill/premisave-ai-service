@@ -34,6 +34,8 @@
 - [Safety](#safety)
 - [Privacy and security](#privacy-and-security)
 - [The console](#the-console)
+- [Files the agent makes](#files-the-agent-makes)
+- [Settings of each person](#settings-of-each-person)
 - [Emails](#emails)
 - [Tags with @](#tags-with-)
 - [Where it sits](#where-it-sits)
@@ -73,8 +75,8 @@ An administrator picks the model: **Claude**, **DeepSeek** or **OpenAI (ChatGPT)
 **Talk and act**
 - Answers questions from live data: "who owes rent this month", "what is my wallet balance", "which listings are still in draft"
 - Changes things after you approve: create a unit, answer an interest, move a booking, send money from your wallet
-- Writes **reports** (CSV, HTML, Markdown, JSON or text) you can view in the chat and download
-- Sends **email** from the Premisave mail account in a branded template, with your reports attached if you like, always after you approve the recipients, the subject and the text
+- Makes **real files** you can preview in the chat and download: PDF, Word (docx), Excel (xlsx), CSV, chart images (PNG and SVG), Markdown, JSON, HTML and plain text
+- Sends **email** from the Premisave mail account in a branded template, with your files attached if you like, always after you approve the recipients, the subject and the text
 - Knows the date: it asks the clock for "last month" or "this week" instead of guessing
 
 **Knows every service**
@@ -224,7 +226,8 @@ The service serves its own console at `/console`. It needs no build step.
 | Sign in with a Premisave account, a developer account, or a pasted token | the sign in card |
 | Chat, tag with `@`, attach files, use `/` commands | the main screen |
 | Approve or decline a call | the card under the message |
-| See the reports the agent wrote, view them, download them | Reports |
+| See the files the agent made, preview them, download them | Reports |
+| Choose how Enter behaves, what to make by default, receipts and notes for the AI | My settings (the gear) |
 | See which services it can reach and which are up | Services (administrators only) |
 | Choose the model, add keys, test, set the rules, read the audit trail | Admin (administrators only) |
 
@@ -233,6 +236,41 @@ Slash commands: `/new`, `/stop`, `/retry`, `/services`, `/reports`, `/help`.
 Signing in with a developer account lets the agent reach the developer service. Signing in with a Premisave account and adding a developer token as well lets it reach both, and the console sends the second one in the `X-Developer-Token` header. The password is sent to the auth service (or the developer service) and never stored; only the token is kept, in the browser's session storage, or in local storage if "keep me signed in" is ticked.
 
 The console is plain HTML, CSS and JavaScript with a strict content security policy (no inline script, no outside script). Markdown from the model is escaped first, so nothing the model writes can run in the page.
+
+<br/>
+
+## Files the agent makes
+
+The agent has one tool for this, `create_report`. It writes the content, the service turns it into a real file, and the chat shows a card with Open and Download. Nothing is pasted as HTML for you to copy.
+
+| Format | The agent writes | You get |
+|---|---|---|
+| `pdf` | Markdown (headings, lists, tables, bold, links, code, quotes) | A paged PDF with a "Page n of N" footer, tables that repeat their header on the next page, and clickable links |
+| `docx` | The same Markdown | A Word document with real heading styles, numbered and bulleted lists, tables, links and a footer |
+| `xlsx` | Markdown tables (one sheet per table, named after the heading above it), or CSV | An Excel workbook with typed cells (numbers, dates, percentages, currency), a frozen header row, filters and widths. A short list of safe formulas (`SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `ROUND`, `IF` and a few more) is kept as formulas; anything else is stored as text |
+| `csv` | A Markdown table or CSV | One clean CSV, UTF-8 with a byte order mark so Excel reads accents. Cells that start with `=`, `+`, `-` or `@` get a leading `'` so they cannot run as formulas |
+| `png`, `svg` | A small JSON chart spec: `bar` (grouped, stacked or horizontal), `line`, `area`, `pie` or `donut`, up to 8 series and 200 points | A chart image |
+| `markdown`, `text`, `json`, `html` | The text itself | That file |
+
+Files are built on the server with the JDK only (no office library, so no extra dependency to patch). PDF uses the standard Helvetica and Courier fonts, which cover Western European letters; other scripts are replaced with `?`. PNG charts are drawn with Java2D, which needs fonts on the machine: the Docker image installs `fontconfig`, `libfreetype6` and `fonts-dejavu-core` and starts Java with `-Djava.awt.headless=true`. When PNG cannot be drawn on a host the agent is told to offer an SVG chart or an Excel file instead.
+
+A binary file is kept with the report (up to 6 MB, stored as Base64) and the text it was made from is kept next to it, so the chat can preview it. Lists of reports never carry either. The agent can attach any of the person's own files to an email it sends; the attachment is the real file with its own name and content type.
+
+<br/>
+
+## Settings of each person
+
+Every signed in person has their own settings for Premisave AI, saved on the server so they follow the person from the console to the app and between devices. They are one document per person in `ai_preferences`, and nobody can read or change another person's.
+
+| Setting | Values | Does |
+|---|---|---|
+| `enterToSend` | `true` (default), `false` | On: Enter sends and Shift+Enter starts a new line. Off: Enter starts a new line and Ctrl+Enter (Cmd+Enter on a Mac) sends. A phone keyboard always starts a new line and the arrow sends |
+| `stepsOpen` | `false` (default), `true` | Show the steps the agent took open instead of folded into one row |
+| `defaultFile` | `auto`, `pdf`, `docx`, `xlsx`, `csv`, `markdown`, `text` | The file to make when the person asks for a report without naming a type. `auto` lets the agent choose |
+| `emailReceipts` | `follow` (default), `on`, `off` | The short receipt emailed to the person after money moves or something is changed or deleted. `follow` uses the workspace setting; `on` and `off` are the person's own choice |
+| `instructions` | Up to 1000 characters | Notes on how to write to them: language, length, how to show amounts |
+
+The notes are added to the agent's instructions as a clearly marked block of the person's preferences. Control characters are removed and secrets are redacted before they are stored. They shape tone, language and length only: they cannot widen what the agent may do, and approvals for money, email and deletes always stay. A person who turns receipts `on` gets them even when the workspace has them off.
 
 <br/>
 
@@ -249,7 +287,7 @@ Every email Premisave AI sends uses one branded layout, in the same indigo and a
 
 An agent email shows who it is from (the person's name, taken from their address, and a round initial), the subject as the headline, the message, any attached files as cards (type, name, size), and a line saying that a reply goes straight to the person. The footer says that the person used Premisave AI to write the message and approved it first, so a reader can tell what they are looking at. Every email carries a short preview line and the support address.
 
-**What the model writes is never trusted as markup.** Plain text is escaped, split into paragraphs and given links for `http` and `https` addresses. When the agent sends HTML, `HtmlClean` keeps only paragraphs, headings, bold, italic, lists, quotes, tables, code and links. Scripts, styles, images, forms, frames, event handlers and any link that is not `http`, `https` or `mailto` are removed, and open tags are closed. A subject cannot carry a line break, so it cannot add a header. The agent can attach only the signed in person's own reports, three at most and 5 MB together.
+**What the model writes is never trusted as markup.** Plain text is escaped, split into paragraphs and given links for `http` and `https` addresses. When the agent sends HTML, `HtmlClean` keeps only paragraphs, headings, bold, italic, lists, quotes, tables, code and links. Scripts, styles, images, forms, frames, event handlers and any link that is not `http`, `https` or `mailto` are removed, and open tags are closed. A subject cannot carry a line break, so it cannot add a header. The agent can attach only the signed in person's own files, three at most and 5 MB together.
 
 **Receipts** are off by default (`AI_EMAIL_RECEIPTS=false`, or the *Email receipts* switch in Admin). When on, a person gets an email after a money, delete or change call has worked and been approved. It lists the plain facts shown on the approval card (for example the amount and the recipient) and when and by whom it was approved, never an endpoint, a request or a service answer. It goes only to the signed in person's own address, and a receipt that cannot be sent never disturbs the chat.
 
@@ -281,7 +319,7 @@ Six services trust the token the auth-service issues, and this one accepts it to
 flowchart TD
     Console["Console (browser)"] -->|"Bearer token"| AI[Premisave AI Service]
     App["Flutter app"] -->|"Bearer token, X-Developer-Token"| AI
-    AI --> Mongo[("MongoDB: conversations, messages, reports,<br/>audit, settings, attachments")]
+    AI --> Mongo[("MongoDB: conversations, messages, reports,<br/>preferences, audit, settings, attachments")]
     AI -->|"HTTPS, your own key"| LLM["Claude, DeepSeek or OpenAI"]
     AI -->|"the person's token"| Auth["auth :8080"]
     AI -->|"the person's token"| Msg["messenger :8081"]
@@ -299,7 +337,7 @@ flowchart TD
 
 <img src="docs/assets/connect.svg" alt="A screen asks a provider, which asks the repository, which uses ApiClient to call the ai-service." width="100%"/>
 
-The app finds the service through `AI_URL` (default `http://localhost:8092`). It uses the same client and sign in as every other screen, and adds the developer token as a second header when the person has connected one. The chat screen has the conversation list, the `@` picker, attachments, approval cards, report download and the same follow-the-run polling as the console. Administrators get an AI settings screen with the provider, the keys, the model list and the Test button.
+The app finds the service through `AI_URL` (default `http://localhost:8092`). It uses the same client and sign in as every other screen, and adds the developer token as a second header when the person has connected one. The chat screen has the conversation list, the `@` picker, attachments, approval cards, file preview with a real Download button (PDF, Word, Excel, CSV, charts and text) and the same follow-the-run polling as the console. A gear in the toolbar opens My AI settings, which are the same settings as in the console. Administrators get an AI settings screen with the provider, the keys, the model list and the Test button.
 
 <img src="docs/assets/divider.svg" alt="" width="100%"/>
 
@@ -324,6 +362,7 @@ Every answer uses the platform envelope `{ "success", "message", "data", "timest
 | `PUT` | `/api/ai/conversations/{id}/messages/{messageId}/feedback` | `{ value: "UP" or "DOWN" or "" }` |
 | `POST` | `/api/ai/attachments` | A multipart `file`. Images up to 4 MB, text up to 2 MB, others `415` |
 | `GET` | `/api/ai/mentions?query=` | Services, people and reports for the `@` picker |
+| `GET` `PUT` `DELETE` | `/api/ai/preferences` | The person's own settings (see [Settings of each person](#settings-of-each-person)). `PUT` takes any of `{ enterToSend, stepsOpen, defaultFile, emailReceipts, instructions }` and answers `400` for a wrong type or choice. `DELETE` resets to the defaults. Each answer also lists the choices, the note length limit and what the workspace does about receipts |
 
 A chat has a `runState`: `IDLE`, `RUNNING`, `WAITING_APPROVAL` or `ERROR`. A tool call has a `status`: `PENDING_APPROVAL`, `APPROVED`, `RUNNING`, `DONE`, `ERROR` or `DENIED`. `POST /api/ai/chat` answers `409` while a run is still going.
 
@@ -331,9 +370,9 @@ A chat has a `runState`: `IDLE`, `RUNNING`, `WAITING_APPROVAL` or `ERROR`. A too
 
 | Method | Path | Does |
 |---|---|---|
-| `GET` | `/api/ai/reports?limit=` | The person's reports |
-| `GET` | `/api/ai/reports/{id}` | One report with its text |
-| `GET` | `/api/ai/reports/{id}/download` | The file, with its own content type and `Content-Disposition` |
+| `GET` | `/api/ai/reports?limit=` | The person's files, with `format`, `kind`, `size` and `contentType`, without their content |
+| `GET` | `/api/ai/reports/{id}` | One file with its text, and `imageBase64` for a PNG chart |
+| `GET` | `/api/ai/reports/{id}/download` | The real file (a PDF is a PDF), with its own content type and `Content-Disposition` |
 | `DELETE` | `/api/ai/reports/{id}` | Delete |
 
 ### Services and catalogue
@@ -491,8 +530,10 @@ premisave-ai-service/
     catalog/     the endpoint catalogue and its search
     config/      clock, executor, CORS, the console redirect
     llm/         Anthropic and OpenAI style clients, the router, retries
+    files/       the PDF, Word, Excel, CSV and chart writers (JDK only)
     mail/        email templates, the HTML cleaner, the composer, receipts
-    model/       conversations, messages, tool calls, reports, audit
+    model/       conversations, messages, tool calls, reports, preferences, audit
+    prefs/       each person's own settings
     security/    token checks, the current person, rate limits
     settings/    admin settings, encryption, the precedence rules
     store/       MongoDB stores
@@ -518,6 +559,7 @@ premisave-ai-service/
 
 - The model names above were current when this was written. Pick the one you want in Admin with Load models.
 - Answers arrive when a run finishes a step, not word by word. The app follows a run by polling every second or so.
+- PDF files use the standard fonts, so Latin letters only, and Word and Excel files are plain (no images or charts inside). A chart is its own PNG or SVG file.
 - The agent can call any endpoint in the catalogue that is not blocked, but it cannot upload a file to a service. For an endpoint that takes an upload it says so and leaves it to the person.
 - The service has not been run against real model providers or the live Premisave services from the build environment that produced it. Press Test connection in Admin, then try a read first.
 

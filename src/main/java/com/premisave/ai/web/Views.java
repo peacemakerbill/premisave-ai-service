@@ -5,6 +5,7 @@ import com.premisave.ai.model.AuditEntry;
 import com.premisave.ai.model.ChatMessage;
 import com.premisave.ai.model.Conversation;
 import com.premisave.ai.model.Mention;
+import com.premisave.ai.files.ReportFiles;
 import com.premisave.ai.model.Report;
 import com.premisave.ai.model.ToolCallRecord;
 import com.premisave.ai.security.Disclosure;
@@ -125,8 +126,14 @@ public final class Views {
         m.put("filename", r.filename);
         m.put("conversationId", r.conversationId);
         m.put("createdAt", str(r.createdAt));
+        m.put("size", r.size);
+        m.put("kind", ReportFiles.kind(r.format));
+        m.put("contentType", ReportFiles.contentType(r.format));
         if (withContent) {
             m.put("content", r.content);
+            if ("png".equals(r.format) && r.dataBase64 != null) {
+                m.put("imageBase64", r.dataBase64);
+            }
         }
         return m;
     }

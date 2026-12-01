@@ -8,7 +8,9 @@ import com.premisave.ai.model.Attachment;
 import com.premisave.ai.model.ChatMessage;
 import com.premisave.ai.model.Conversation;
 import com.premisave.ai.model.Mention;
+import com.premisave.ai.files.ReportFiles;
 import com.premisave.ai.model.Report;
+import com.premisave.ai.prefs.PreferenceService;
 import com.premisave.ai.security.CurrentUser;
 import com.premisave.ai.security.Principal;
 import com.premisave.ai.store.LibraryStore;
@@ -71,13 +73,16 @@ public class ChatController {
     private final MentionService mentions;
     private final AttachmentService attachments;
     private final LibraryStore library;
+    private final PreferenceService preferences;
 
-    public ChatController(AgentService agent, ConversationService conversations, MentionService mentions, AttachmentService attachments, LibraryStore library) {
+    public ChatController(AgentService agent, ConversationService conversations, MentionService mentions, AttachmentService attachments, LibraryStore library,
+                          PreferenceService preferences) {
         this.agent = agent;
         this.conversations = conversations;
         this.mentions = mentions;
         this.attachments = attachments;
         this.library = library;
+        this.preferences = preferences;
     }
 
     @GetMapping("/conversations")
@@ -224,7 +229,27 @@ public class ChatController {
         h.setContentType(MediaType.parseMediaType(CreateReportTool.contentType(r.format)));
         h.setContentDisposition(ContentDisposition.attachment().filename(r.filename, StandardCharsets.UTF_8).build());
         h.set("X-Content-Type-Options", "nosniff");
-        return ResponseEntity.ok().headers(h).body(Text.orEmpty(r.content).getBytes(StandardCharsets.UTF_8));
+        return ResponseEntity.ok().headers(h).body(ReportFiles.bytesOf(r));
+    }
+
+    /** The person's own AI settings, the same on every device. */
+    @GetMapping("/preferences")
+    public ApiResponse<Map<String, Object>> preferences(HttpServletRequest request) {
+        return ApiResponse.ok("Settings", preferences.view(preferences.get(CurrentUser.of(request).owner())));
+    }
+
+    /** Changes only the settings that are sent. */
+    @PutMapping("/preferences")
+    public ApiResponse<Map<String, Object>> savePreferences(HttpServletRequest request, @RequestBody Map<String, Object> body) {
+        return ApiResponse.ok("Saved", preferences.view(preferences.update(CurrentUser.of(request).owner(), body)));
+    }
+
+    /** Back to the defaults. */
+    @DeleteMapping("/preferences")
+    public ApiResponse<Map<String, Object>> resetPreferences(HttpServletRequest request) {
+        String owner = CurrentUser.of(request).owner();
+        preferences.reset(owner);
+        return ApiResponse.ok("Settings reset", preferences.view(preferences.get(owner)));
     }
 
     @DeleteMapping("/reports/{id}")

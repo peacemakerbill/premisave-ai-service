@@ -37,6 +37,14 @@
     return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + t;
   }
 
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return Math.round(n / 1024) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  var FILE_NAMES = { pdf: 'PDF document', docx: 'Word document', xlsx: 'Excel workbook', csv: 'CSV file', png: 'Chart image', svg: 'Chart image (SVG)', markdown: 'Markdown file', text: 'Text file', json: 'JSON file', html: 'HTML file' };
+
   /* ---------- storage and theme ---------- */
   function sget(kind, k) { try { return window[kind].getItem(k); } catch (e) { return null; } }
   function sset(kind, k, v) { try { window[kind].setItem(k, v); } catch (e) { /* private mode */ } }
@@ -59,6 +67,7 @@
     cur: null, byId: {}, since: null,
     files: [], mentions: [], sending: false, editing: null,
     open: {}, pollGen: 0, pollTimer: null,
+    prefs: { enterToSend: true, stepsOpen: false, defaultFile: 'auto', emailReceipts: 'follow', instructions: '' },
     popup: { kind: null, items: [], index: 0, start: 0 }
   };
   var tz = '';
@@ -289,7 +298,8 @@
 
   function signOut(message) {
     stopPolling();
-    S.token = ''; S.dev = ''; S.status = null; S.cur = null; S.byId = {}; S.convs = [];
+    S.token = ''; S.dev = ''; S.status = null; S.cur = null; S.byId = {}; S.convs = []; S.open = {};
+    S.prefs = { enterToSend: true, stepsOpen: false, defaultFile: 'auto', emailReceipts: 'follow', instructions: '' };
     sdel('localStorage', 'pai.session');
     sdel('sessionStorage', 'pai.session');
     $('thread').textContent = '';
@@ -304,7 +314,7 @@
 
   var STARTERS = [
     { t: 'My wallet', x: 'What is my wallet balance? Show my last five transactions.' },
-    { t: 'Write a report', x: 'Write a report of my listings with their status, as a CSV file.' },
+    { t: 'Make a PDF report', x: 'Make a PDF report of my listings with their status.' },
     { t: 'Send an email', x: 'Write a short email to  asking for an update, and send it after I approve.' },
     { t: 'Move money', x: 'Send KES 500 from my wallet to ' },
     { t: 'What can you reach?', x: 'List the services you can reach and what each one covers.' },
@@ -328,9 +338,12 @@
       st.appendChild(h('button', { class: 'starter', onclick: function () { $('input').value = s.x; resizeInput(); $('input').focus(); } }, [h('b', { text: s.t }), clip(s.x, 70)]));
     });
     renderBadges();
-    loadConvs();
-    var m = /[#&]c=([\w-]+)/.exec(location.hash);
-    if (m) openConv(m[1]); else newChat();
+    // The person's settings come first, so the first chat already follows them (for example, steps open).
+    loadPrefs().then(function () {
+      loadConvs();
+      var m = /[#&]c=([\w-]+)/.exec(location.hash);
+      if (m) openConv(m[1]); else newChat();
+    });
   }
 
   function renderBadges() {
@@ -661,8 +674,9 @@
     });
     var outline = order.map(function (t) { return counts[t] > 1 ? t + ' (' + counts[t] + ' times)' : t; }).join(' · ');
     var d = h('details', { class: 'steps' + (failed ? ' failed' : '') + (busy ? ' busy' : ''), 'data-id': key });
-    if (S.open[key]) d.setAttribute('open', '');
-    d.addEventListener('toggle', function () { S.open[key] = d.open; });
+    var openByDefault = !!S.prefs.stepsOpen;
+    if (key in S.open ? S.open[key] : openByDefault) d.setAttribute('open', '');
+    d.addEventListener('toggle', function () { if (key in S.open || d.open !== openByDefault) S.open[key] = d.open; });
     d.appendChild(h('summary', {}, [
       busy ? h('span', { class: 'spin' }) : h('span', { class: 'mark', text: failed ? '!' : '✓' }),
       h('span', { class: 'steps-text' }, [h('b', { text: title }), h('span', { class: 'steps-outline', text: outline })]),
@@ -715,7 +729,7 @@
     var o = c.report;
     if (!o || !o.id) return null;
     return h('div', { class: 'report-card' }, [
-      h('div', { class: 'info' }, [h('b', { text: o.title || o.filename || 'Report' }), h('span', { text: (o.format || '') + (o.filename ? ' · ' + o.filename : '') })]),
+      h('div', { class: 'info' }, [h('b', { text: o.title || o.filename || 'Report' }), h('span', { text: (FILE_NAMES[o.format] || o.format || '') + (o.filename ? ' · ' + o.filename : '') + (o.size ? ' · ' + fmtBytes(o.size) : '') })]),
       h('button', { text: 'View', onclick: function () { openReport(o.id); } }),
       h('button', { class: 'p', text: 'Download', onclick: function () { download('/api/ai/reports/' + o.id + '/download', o.filename).catch(fail); } })
     ]);
@@ -957,7 +971,25 @@
       }
       if (e.key === 'Escape') { e.preventDefault(); hidePopup(); return; }
     }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+    if (e.key !== 'Enter' || e.isComposing) return;
+    // With "Enter sends" on, Enter sends and Shift+Enter starts a line. Off, Enter starts a line and Ctrl or Cmd with Enter sends.
+    if (S.prefs.enterToSend ? !e.shiftKey : (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); }
+  }
+
+  /* ---------- the person's own settings, kept on the server ---------- */
+  function applyPrefs() {
+    var on = S.prefs.enterToSend;
+    $('input').setAttribute('placeholder', on ? 'Message Premisave AI. @ to tag, / for commands' : 'Message Premisave AI. Ctrl+Enter to send');
+    $('btn-send').setAttribute('title', on ? 'Send (Enter)' : 'Send (Ctrl+Enter)');
+  }
+  function setPrefs(p) {
+    if (p && typeof p === 'object') Object.keys(S.prefs).forEach(function (k) { if (p[k] !== undefined && p[k] !== null) S.prefs[k] = p[k]; });
+    applyPrefs();
+    return p;
+  }
+  /** Never fails: a missing or slow settings call leaves the defaults. */
+  function loadPrefs() {
+    return api('GET', '/api/ai/preferences').then(function (p) { S.prefsInfo = p; setPrefs(p); }, function () { applyPrefs(); });
   }
 
   /* ---------- reports and help ---------- */
@@ -989,18 +1021,26 @@
       var view = h('div', { class: 'report-view' });
       var fmt = String(r.format || '').toLowerCase();
       var content = r.content || '';
-      if (fmt === 'markdown') view.appendChild(h('div', { class: 'md', html: window.Md.render(content) }));
-      else if (fmt === 'csv') {
-        var rows = parseCsv(content).slice(0, 500);
+      var note = null;
+      if (fmt === 'png' && r.imageBase64) {
+        view.appendChild(h('img', { class: 'report-img', alt: r.title || 'Chart', src: 'data:image/png;base64,' + r.imageBase64 }));
+      } else if (fmt === 'svg') {
+        view.appendChild(h('img', { class: 'report-img', alt: r.title || 'Chart', src: 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(content))) }));
+      } else if (fmt === 'markdown' || fmt === 'pdf' || fmt === 'docx' || fmt === 'xlsx') {
+        if (fmt !== 'markdown') note = 'This is a preview of the text. Download the ' + (FILE_NAMES[fmt] || 'file').toLowerCase() + ' for the real file.';
+        view.appendChild(h('div', { class: 'md', html: window.Md.render(content) }));
+      } else if (fmt === 'csv') {
+        var rows = parseCsv(content.replace(/^\uFEFF/, '')).slice(0, 500);
         var t = h('table', { class: 'grid' });
         rows.forEach(function (row, i) { t.appendChild(h('tr', {}, row.map(function (c) { return h(i === 0 ? 'th' : 'td', { text: c }); }))); });
         view.appendChild(h('div', { class: 'csv-wrap' }, [t]));
       } else {
         view.appendChild(h('pre', { class: 'raw', text: content }));
-        if (fmt === 'html') view.insertBefore(h('p', { class: 'fine', text: 'This is the HTML source. Download it to open the page.' }), view.firstChild);
+        if (fmt === 'html') note = 'This is the HTML source. Download it to open the page.';
       }
+      if (note) view.insertBefore(h('p', { class: 'fine', text: note }), view.firstChild);
       m.body.appendChild(view);
-      m.foot.appendChild(h('span', { class: 'sp', text: r.filename || '' }));
+      m.foot.appendChild(h('span', { class: 'sp', text: (r.filename || '') + (r.size ? ' · ' + fmtBytes(r.size) : '') }));
       m.foot.appendChild(h('button', { class: 'primary', text: 'Download', onclick: function () { download('/api/ai/reports/' + id + '/download', r.filename).catch(fail); } }));
     }).catch(fail);
   }
@@ -1008,12 +1048,12 @@
   function openReports() {
     api('GET', '/api/ai/reports?limit=100').then(function (list) {
       var m = modal({ title: 'Reports', big: true, focus: false });
-      if (!list.length) { m.body.appendChild(h('p', { class: 'fine', text: 'No reports yet. Ask Premisave AI to write one, for example "write a report of my listings as a CSV file".' })); return; }
-      var t = h('table', { class: 'grid' }, [h('thead', {}, [h('tr', {}, ['Title', 'Format', 'Written', ''].map(function (x) { return h('th', { text: x }); }))])]);
+      if (!list.length) { m.body.appendChild(h('p', { class: 'fine', text: 'No files yet. Ask Premisave AI to make one, for example "make a PDF report of my listings" or "put my rent roll in an Excel file".' })); return; }
+      var t = h('table', { class: 'grid' }, [h('thead', {}, [h('tr', {}, ['Title', 'File', 'Size', 'Written', ''].map(function (x) { return h('th', { text: x }); }))])]);
       var tb = h('tbody');
       list.forEach(function (r) {
         var row = h('tr', {}, [
-          h('td', { text: r.title }), h('td', { text: r.format }), h('td', { text: fmtTime(r.createdAt) }),
+          h('td', { text: r.title }), h('td', { text: FILE_NAMES[r.format] || r.format }), h('td', { text: r.size ? fmtBytes(r.size) : '' }), h('td', { text: fmtTime(r.createdAt) }),
           h('td', {}, [
             h('button', { class: 'ghost', text: 'View', onclick: function () { openReport(r.id); } }),
             h('button', { class: 'ghost', text: 'Download', onclick: function () { download('/api/ai/reports/' + r.id + '/download', r.filename).catch(fail); } }),
@@ -1053,6 +1093,7 @@
     $('scrim').addEventListener('click', closeSide);
     $('new-chat').addEventListener('click', newChat);
     $('btn-reports').addEventListener('click', openReports);
+    $('btn-settings').addEventListener('click', function () { if (window.Console.openSettings) window.Console.openSettings(); });
     $('btn-catalog').addEventListener('click', function () { if (window.Console.openCatalog) window.Console.openCatalog(); });
     $('btn-admin').addEventListener('click', function () { if (window.Console.openAdmin) window.Console.openAdmin(); });
     var st = null;
@@ -1102,7 +1143,8 @@
 
   window.Console = {
     S: S, $: $, h: h, api: api, modal: modal, toast: toast, fail: fail, confirmBox: confirmBox, ask: ask, clip: clip, pretty: pretty,
-    fmtTime: fmtTime, download: download, loadStatus: loadStatus, renderBadges: renderBadges, openReport: openReport
+    fmtTime: fmtTime, download: download, loadStatus: loadStatus, renderBadges: renderBadges, openReport: openReport,
+    fmtBytes: fmtBytes, setPrefs: setPrefs
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

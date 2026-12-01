@@ -30,9 +30,10 @@ RUN ./mvnw -B -q -DskipTests package \
 # ---- Runtime -----------------------------------------------------------------------------------
 FROM eclipse-temurin:21-jre-jammy
 
-# curl is used by the health check. The "premisave" user runs the service.
+# curl is used by the health check. fontconfig, freetype and one sans font are what the JDK needs to draw text, which the PNG charts use.
+# The "premisave" user runs the service.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl \
+ && apt-get install -y --no-install-recommends curl fontconfig libfreetype6 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 premisave \
  && useradd --system --uid 10001 --gid premisave --home-dir /app --shell /usr/sbin/nologin premisave \
@@ -46,7 +47,7 @@ RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod 0755 /app/entrypoint.sh
 
 # Defaults that suit a container. Every one of them can be overridden by the platform.
 #   JAVA_OPTS  memory is a share of the container limit, so a small plan still starts
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError" \
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true" \
     TZ=UTC
 
 USER premisave
