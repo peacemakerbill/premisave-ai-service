@@ -31,6 +31,7 @@
 - [What it can do](#what-it-can-do)
 - [How a message is handled](#how-a-message-is-handled)
 - [Choosing the model](#choosing-the-model)
+- [Speed](#speed)
 - [Safety](#safety)
 - [Privacy and security](#privacy-and-security)
 - [The console](#the-console)
@@ -108,7 +109,7 @@ The loop is small and strict:
 2. The model is asked with the chat so far and the list of tools.
 3. If it answers in words, the run ends. If it asks for tools, each call is classified.
 4. Calls that need a yes are saved as `PENDING_APPROVAL` and the run stops. It resumes when you answer.
-5. Approved calls run one at a time, as you, and their results go back to the model. Then step 2 again.
+5. Approved calls run as you, and their results go back to the model. Lookups that only read run together (see [Speed](#speed)); anything that changes something runs alone, in the order the model gave. Then step 2 again.
 6. A run stops after `AI_MAX_STEPS` model calls, or at once when you press Stop.
 
 ```mermaid
@@ -162,6 +163,30 @@ Where a value comes from, first match wins:
 **Reset to .env** deletes the saved value, so the file applies again. With `AI_FALLBACK=true`, a provider that is down, busy or has a bad key is skipped and the next one with a key is tried. A busy provider (`429` or `5xx`) is retried three times first.
 
 Provider details the service handles for you: DeepSeek's `reasoning_content` is kept with its tool calls, OpenAI is called with `max_completion_tokens`, a model that rejects a temperature is retried without one, and DeepSeek, which cannot see pictures, gets a note that the picture was left out.
+
+<img src="docs/assets/divider.svg" alt="" width="100%"/>
+
+## Speed
+
+Four things make an answer arrive sooner. Each of the first three has a switch under **Admin, Behaviour** (or in `.env`), so a provider or proxy that misbehaves can be handled without a release.
+
+| What | Switch | What it does |
+|---|---|---|
+| **Streaming** | `AI_STREAM` | The model's words are saved a few times a second while it writes, so the chat shows the answer growing instead of a wait followed by a wall of text. Claude, DeepSeek and OpenAI are all read as event streams. |
+| **Lookups together** | `AI_PARALLEL_TOOLS` | When the model asks for several lookups in one step (a balance, a list of listings, a profile), the ones that only read run at the same time, at most four. A call that changes anything, or needs a yes, still runs alone and in order, and the model gets the answers in the order it asked. |
+| **Reusing the instructions** | `AI_PROMPT_CACHE` | Claude is told where the part of the request that never changes ends (the tools and the instructions, with the clock kept apart at the end) and where the chat so far ends, so every step after the first reads them from its cache instead of again. DeepSeek and OpenAI cache a repeated start on their own, and the request is built so that start stays the same. |
+| **Quicker refresh** | none | The console and the app ask for new messages every half second while a run is going, instead of every 1.2 seconds. |
+
+How streaming behaves, so nothing surprises you:
+
+- The answer is one message that is created when the first words arrive and finished when the model is done, and it is cleaned for secrets and for the model's name each time it is saved, not only at the end. Copy and the rating buttons appear when it is finished.
+- Pressing **Stop** ends the stream within a moment. What was written stays, marked as stopped.
+- If a stream breaks after words arrived, the same provider is asked again without streaming; if a provider refuses the stream request it is asked again without streaming too. With fallback on, another provider starts the answer again from the beginning, and the half written message is replaced, never doubled.
+- If the model fails part way and nothing can recover, the half written message is removed and the person sees the usual error.
+- A stream that sends nothing, not even a keep-alive, for 90 seconds is closed, so a stuck connection cannot hold a chat.
+- A server or proxy that answers in one piece instead of a stream still works. It just does not show words early.
+
+The model you pick matters most. A smaller model such as Claude Sonnet, DeepSeek or a mini OpenAI model answers much faster than the largest ones, and most of the agent's work (looking things up and summarising them) does not need the largest. Choose it in **Admin, Provider and keys**.
 
 <img src="docs/assets/divider.svg" alt="" width="100%"/>
 
@@ -472,6 +497,9 @@ Names are capitals with no `SPRING_` prefix. The full annotated list is in [`.en
 | `AI_RESULT_MAX_CHARS` | `12000` | Longer tool answers are cut |
 | `AI_RATE_LIMIT_PER_MINUTE` | `30` | Per person. `0` is no limit |
 | `AI_TIMEZONE` | `Africa/Nairobi` | Used when the app sends none |
+| `AI_STREAM` | `true` | Words appear as the model writes them |
+| `AI_PARALLEL_TOOLS` | `true` | Lookups that only read run together |
+| `AI_PROMPT_CACHE` | `true` | Claude reuses the instructions, tools and chat so far |
 | `AI_ALLOW_MONEY` | `true` | `false` refuses every money call |
 | `AI_TOOL_CALL_API`, `AI_TOOL_SEND_EMAIL`, `AI_TOOL_REPORTS` | `true` | Switch a tool off |
 | `AI_EMAIL_ALLOWED_DOMAINS` | empty | Comma separated. Empty allows any |
@@ -517,7 +545,7 @@ A new request has a sample body built from the request class, its query paramete
 ./mvnw test
 ```
 
-The tests use JUnit 5 with no mocking library. They cover the risk and block rules, request and path hardening, the catalogue search, token checks, the settings precedence and encryption, the Anthropic and OpenAI wire formats, provider fallback, the agent loop (approval, decline, stop, resume after a restart, the step limit, a failing tool), the history window, the secret redaction, the privacy checks (no model name, endpoint or JSON ever reaches a person), the email templates and the HTML cleaner (scripts, handlers and bad links never reach a recipient), the receipts and the tools.
+The tests use JUnit 5 with no mocking library. They cover the risk and block rules, request and path hardening, the catalogue search, token checks, the settings precedence and encryption, the Anthropic and OpenAI wire formats including their event streams, caching, provider fallback and the fall back from a stream to a whole answer, a real local server for the stream transport, lookups that run together, stopping an answer that is being written, the agent loop (approval, decline, stop, resume after a restart, the step limit, a failing tool), the history window, the secret redaction, the privacy checks (no model name, endpoint or JSON ever reaches a person), the email templates and the HTML cleaner (scripts, handlers and bad links never reach a recipient), the receipts and the tools.
 
 <br/>
 
@@ -558,7 +586,7 @@ premisave-ai-service/
 ## Known Gaps
 
 - The model names above were current when this was written. Pick the one you want in Admin with Load models.
-- Answers arrive when a run finishes a step, not word by word. The app follows a run by polling every second or so.
+- Words appear by polling twice a second, not by a push connection, so an answer grows in small steps rather than letter by letter. A push connection (server sent events) would be smoother and is the next step if this is not enough.
 - PDF files use the standard fonts, so Latin letters only, and Word and Excel files are plain (no images or charts inside). A chart is its own PNG or SVG file.
 - The agent can call any endpoint in the catalogue that is not blocked, but it cannot upload a file to a service. For an endpoint that takes an upload it says so and leaves it to the person.
 - The service has not been run against real model providers or the live Premisave services from the build environment that produced it. Press Test connection in Admin, then try a read first.

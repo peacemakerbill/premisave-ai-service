@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /** What both provider clients do the same way: send with a few retries, and turn a failure into an LlmException. */
 final class LlmHttp {
@@ -38,6 +39,45 @@ final class LlmHttp {
                 }
                 pause(last, attempt);
             } catch (IOException e) {
+                lastNetwork = e;
+                if (attempt == 3) {
+                    break;
+                }
+                pause(null, attempt);
+            }
+        }
+        if (lastNetwork != null) {
+            throw new LlmException(LlmException.Kind.NETWORK, id, 0, id.label() + " could not be reached: " + Text.clip(lastNetwork.getMessage(), 200));
+        }
+        return last;
+    }
+
+    /**
+     * Like send, but a good answer is handed to [onLine] as it arrives. Busy and server errors are tried again like in send, which is
+     * safe because nothing has been handed on yet. Once a line has been handed on, a failure cannot be tried again without the
+     * words coming twice, so it is thrown for the caller to deal with.
+     */
+    HttpTransport.Result stream(ProviderId id, String method, String url, Map<String, String> headers, String body, Consumer<String> onLine) {
+        IOException lastNetwork = null;
+        HttpTransport.Result last = null;
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            int[] handed = {0};
+            try {
+                last = transport.stream(method, url, headers, body, TIMEOUT, line -> {
+                    handed[0]++;
+                    onLine.accept(line);
+                });
+                lastNetwork = null;
+                int s = last.status();
+                boolean retry = s == 429 || s == 500 || s == 502 || s == 503 || s == 504 || s == 529;
+                if (!retry || attempt == 3) {
+                    return last;
+                }
+                pause(last, attempt);
+            } catch (IOException e) {
+                if (handed[0] > 0) {
+                    throw new LlmException(LlmException.Kind.NETWORK, id, 0, id.label() + " stopped answering part way: " + Text.clip(e.getMessage(), 200));
+                }
                 lastNetwork = e;
                 if (attempt == 3) {
                     break;

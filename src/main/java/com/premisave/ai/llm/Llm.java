@@ -43,7 +43,37 @@ public final class Llm {
     public record Tool(String name, String description, JsonNode schema) {
     }
 
-    public record Request(String system, List<Message> messages, List<Tool> tools) {
+    /**
+     * [cache] asks a provider that supports it (Claude) to keep the start of the request, the instructions, the tools and the chat so
+     * far, so the next call does not have to read it all again. The other providers cache on their own.
+     */
+    public record Request(String system, List<Message> messages, List<Tool> tools, boolean cache) {
+
+        public Request(String system, List<Message> messages, List<Tool> tools) {
+            this(system, messages, tools, false);
+        }
+    }
+
+    /** Where the system prompt turns from the part that stays the same into the part that changes every minute (the clock). */
+    public static final String VOLATILE = "\n## Now\n";
+
+    /** Receives the words of an answer as the model writes them. */
+    public interface Sink {
+
+        void text(String delta);
+
+        /** What was received so far is void, because the answer starts again, from another provider or without streaming. */
+        default void reset() {
+        }
+    }
+
+    /** Thrown by a Sink to stop a stream that is no longer wanted, for example when the person pressed Stop. */
+    @SuppressWarnings("serial")
+    public static final class Aborted extends RuntimeException {
+
+        public Aborted() {
+            super("The answer was stopped.", null, false, false);
+        }
     }
 
     public record Response(String text, List<ToolCall> toolCalls, String stopReason, int inputTokens, int outputTokens, String model, String reasoning) {

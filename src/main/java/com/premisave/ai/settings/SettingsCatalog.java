@@ -30,6 +30,9 @@ public class SettingsCatalog {
     public static final String EMAIL_DOMAINS = "ai.email.allowed-domains";
     public static final String EMAIL_RECEIPTS = "ai.email.receipts";
     public static final String TIMEZONE = "ai.timezone";
+    public static final String STREAM = "ai.stream";
+    public static final String PARALLEL_TOOLS = "ai.parallel-tools";
+    public static final String PROMPT_CACHE = "ai.prompt-cache";
 
     private final Map<String, SettingDef> defs = new LinkedHashMap<>();
 
@@ -66,6 +69,9 @@ public class SettingsCatalog {
         add(SettingDef.number(RESULT_CHARS, "Largest tool answer (characters)", b, "Longer answers from a service are cut, and the agent is told to narrow its search.", "AI_RESULT_MAX_CHARS"));
         add(SettingDef.number(RATE_LIMIT, "Messages per person per minute", b, "0 means no limit.", "AI_RATE_LIMIT_PER_MINUTE"));
         add(SettingDef.text(TIMEZONE, "Default time zone", b, "Used for dates when the app does not send one, for example Africa/Nairobi.", "AI_TIMEZONE"));
+        add(SettingDef.flag(STREAM, "Show answers as they are written", b, "The answer appears word by word instead of all at once, so it feels much faster. If a provider or proxy mishandles streaming, switch it off.", "AI_STREAM"));
+        add(SettingDef.flag(PARALLEL_TOOLS, "Look things up at the same time", b, "When the agent asks for several lookups at once, run them together instead of one after the other. Only lookups that change nothing are run together.", "AI_PARALLEL_TOOLS"));
+        add(SettingDef.flag(PROMPT_CACHE, "Reuse the instructions (Claude)", b, "Lets Claude keep the instructions, tools and chat so far between steps, which makes every step after the first faster and cheaper. Other providers do this on their own.", "AI_PROMPT_CACHE"));
 
         String t = "Tools and safety";
         add(SettingDef.flag(TOOL_API, "Call Premisave services", t, "Lets the agent search and call the endpoints of every service as the person.", "AI_TOOL_CALL_API"));

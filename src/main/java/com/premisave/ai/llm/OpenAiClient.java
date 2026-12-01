@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * OpenAI (ChatGPT) and DeepSeek, which speak the same Chat Completions format. The two differ in small ways: OpenAI's newer
@@ -55,12 +56,35 @@ public class OpenAiClient implements LlmClient {
         return parse(res.body(), c.model());
     }
 
+    @Override
+    public Llm.Response stream(Llm.Config c, Llm.Request r, Llm.Sink sink) {
+        String url = c.baseUrl() + "/chat/completions";
+        Reader reader = new Reader(sink);
+        HttpTransport.Result res = http.stream(id, "POST", url, headers(c), body(c, r, c.temperature(), true), reader::line);
+        if (c.temperature() != null && LlmHttp.complainsAboutTemperature(res.status(), res.body())) {
+            reader = new Reader(sink);
+            res = http.stream(id, "POST", url, headers(c), body(c, r, null, true), reader::line);
+        }
+        if (res.status() / 100 != 2) {
+            throw LlmHttp.failure(id, res.status(), res.body());
+        }
+        return reader.finish(c.model());
+    }
+
     String body(Llm.Config c, Llm.Request r, Double temperature) {
+        return body(c, r, temperature, false);
+    }
+
+    String body(Llm.Config c, Llm.Request r, Double temperature, boolean stream) {
         ObjectNode root = Js.object();
         root.put("model", c.model());
         root.put(id == ProviderId.OPENAI ? "max_completion_tokens" : "max_tokens", c.maxTokens());
         if (temperature != null) {
             root.put("temperature", temperature);
+        }
+        if (stream) {
+            root.put("stream", true);
+            root.putObject("stream_options").put("include_usage", true);
         }
         if (!r.tools().isEmpty()) {
             ArrayNode tools = root.putArray("tools");
@@ -162,6 +186,119 @@ public class OpenAiClient implements LlmClient {
         String reasoning = Js.str(message, "reasoning_content");
         return new Llm.Response(Js.str(message, "content"), calls, Js.str(choice, "finish_reason"), Js.integer(usage, "prompt_tokens", 0),
                 Js.integer(usage, "completion_tokens", 0), model.isEmpty() ? requestedModel : model, reasoning.isEmpty() ? null : reasoning);
+    }
+
+    /** Puts an answer together from the chunks of a stream, passing the words on as they come. */
+    private final class Reader {
+
+        private static final class Call {
+            String id = "";
+            String name = "";
+            final StringBuilder args = new StringBuilder();
+        }
+
+        private final Llm.Sink sink;
+        private final Sse sse = new Sse(this::chunk);
+        private final StringBuilder text = new StringBuilder();
+        private final StringBuilder reasoning = new StringBuilder();
+        private final Map<Integer, Call> calls = new TreeMap<>();
+        private String model = "";
+        private String finish = "";
+        private boolean done;
+        private int input;
+        private int output;
+
+        Reader(Llm.Sink sink) {
+            this.sink = sink;
+        }
+
+        void line(String line) {
+            sse.line(line);
+        }
+
+        private void chunk(String data) {
+            if ("[DONE]".equals(data)) {
+                done = true;
+                return;
+            }
+            JsonNode j = Js.parseOrNull(data);
+            if (j == null) {
+                return;
+            }
+            if (j.path("error").isObject()) {
+                throw new LlmException(LlmException.Kind.SERVER, id, 0, id.label() + " had a problem. " + Js.str(j.path("error"), "message"));
+            }
+            String m = Js.str(j, "model");
+            if (!m.isEmpty()) {
+                model = m;
+            }
+            JsonNode usage = j.path("usage");
+            if (usage.isObject()) {
+                input = Js.integer(usage, "prompt_tokens", input);
+                output = Js.integer(usage, "completion_tokens", output);
+            }
+            JsonNode choices = j.path("choices");
+            if (!choices.isArray() || choices.size() == 0) {
+                return;
+            }
+            JsonNode choice = choices.get(0);
+            JsonNode delta = choice.path("delta");
+            String words = Js.str(delta, "content");
+            if (!words.isEmpty()) {
+                text.append(words);
+                sink.text(words);
+            }
+            reasoning.append(Js.str(delta, "reasoning_content"));
+            JsonNode fragments = delta.path("tool_calls");
+            if (fragments.isArray()) {
+                for (int i = 0; i < fragments.size(); i++) {
+                    JsonNode f = fragments.get(i);
+                    int index = Js.integer(f, "index", -1);
+                    String callId = Js.str(f, "id");
+                    if (index < 0) {
+                        // A server that leaves out the position: a new id starts a new call, anything else continues the last.
+                        index = callId.isEmpty() && !calls.isEmpty() ? calls.size() - 1 : calls.size();
+                    }
+                    Call call = calls.computeIfAbsent(index, k -> new Call());
+                    if (!callId.isEmpty()) {
+                        call.id = callId;
+                    }
+                    JsonNode fn = f.path("function");
+                    String name = Js.str(fn, "name");
+                    if (!name.isEmpty()) {
+                        call.name = name;
+                    }
+                    call.args.append(Js.str(fn, "arguments"));
+                }
+            }
+            String reason = Js.str(choice, "finish_reason");
+            if (!reason.isEmpty()) {
+                finish = reason;
+            }
+        }
+
+        Llm.Response finish(String requestedModel) {
+            if (!sse.sawData()) {
+                // Not a stream at all: a proxy or compatible server that answered in one piece.
+                String whole = sse.other();
+                if (!whole.isEmpty()) {
+                    return parse(whole, requestedModel);
+                }
+                throw new LlmException(LlmException.Kind.NETWORK, id, 200, id.label() + " sent an empty answer.");
+            }
+            if (!done && finish.isEmpty()) {
+                throw new LlmException(LlmException.Kind.NETWORK, id, 200, id.label() + " stopped answering part way.");
+            }
+            List<Llm.ToolCall> out = new ArrayList<>();
+            for (Call call : calls.values()) {
+                if (call.name.isEmpty()) {
+                    continue;
+                }
+                JsonNode args = call.args.length() == 0 ? Js.object() : Js.parseOrNull(call.args.toString());
+                out.add(new Llm.ToolCall(call.id, call.name, args != null && args.isObject() ? args : Js.object()));
+            }
+            return new Llm.Response(text.toString(), out, finish, input, output, model.isEmpty() ? requestedModel : model, reasoning.length() == 0 ? null : reasoning.toString());
+        }
     }
 
     @Override

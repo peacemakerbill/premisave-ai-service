@@ -487,7 +487,8 @@
     if (!S.cur || !(S.cur.running || S.cur.waitingApproval)) return;
     var gen = ++S.pollGen;
     var id = S.cur.id;
-    var wait = S.cur.running ? 1200 : 4000;
+    // Quick while the model is writing, so words appear almost as they are written. Slow while it waits for a yes.
+    var wait = S.cur.running ? 500 : 4000;
     S.pollTimer = setTimeout(function () {
       if (gen !== S.pollGen) return;
       api('GET', '/api/ai/conversations/' + id + '/messages?since=' + encodeURIComponent(S.since || '')).then(function (d) {
@@ -765,11 +766,13 @@
     });
     if (m.error || m.status === 'error') bubble.appendChild(h('div', { class: 'err-card', text: m.error || 'Something went wrong.' }));
     var meta = h('div', { class: 'meta' }, [fmtTime(m.createdAt)]);
-    if ((m.content || '').trim()) meta.appendChild(act('Copy', function () {
+    // An answer that is still being written is not copied or rated yet.
+    var writing = m.status === 'running' && !calls.length;
+    if ((m.content || '').trim() && !writing) meta.appendChild(act('Copy', function () {
       try { navigator.clipboard.writeText(m.content).then(function () { toast('Copied'); }, function () { toast('Copy failed', true); }); } catch (e) { toast('Copy failed', true); }
     }));
     // Only an answer in words is rated. A message that holds nothing but steps has nothing to rate.
-    if ((m.content || '').trim()) {
+    if ((m.content || '').trim() && !writing) {
       meta.appendChild(act('Helpful', function () { sendFeedback(m, m.feedback === 'UP' ? '' : 'UP'); }, m.feedback === 'UP'));
       meta.appendChild(act('Not helpful', function () { sendFeedback(m, m.feedback === 'DOWN' ? '' : 'DOWN'); }, m.feedback === 'DOWN'));
     }

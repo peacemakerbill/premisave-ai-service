@@ -2,6 +2,7 @@ package com.premisave.ai.agent;
 
 import com.premisave.ai.catalog.ApiCatalog;
 import com.premisave.ai.catalog.ServiceInfo;
+import com.premisave.ai.llm.Llm;
 import com.premisave.ai.prefs.PreferenceService;
 import com.premisave.ai.security.Principal;
 import com.premisave.ai.settings.SettingsCatalog;
@@ -93,7 +94,8 @@ public class PromptBuilder {
 
         sb.append(preferences.promptNote(who));
 
-        sb.append("\n## Now\n").append(now(timezone)).append('\n');
+        // Everything above stays the same between calls, which lets a provider reuse it. Only the clock below changes.
+        sb.append(Llm.VOLATILE).append(now(timezone)).append('\n');
         return sb.toString();
     }
 

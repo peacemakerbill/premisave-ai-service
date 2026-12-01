@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /** Claude, through the Messages API. */
 @Component
@@ -56,15 +57,54 @@ public class AnthropicClient implements LlmClient {
         return parse(res.body(), c.model());
     }
 
+    @Override
+    public Llm.Response stream(Llm.Config c, Llm.Request r, Llm.Sink sink) {
+        String url = c.baseUrl() + "/v1/messages";
+        Reader reader = new Reader(sink);
+        HttpTransport.Result res = http.stream(id(), "POST", url, headers(c), body(c, r, c.temperature(), true), reader::line);
+        if (c.temperature() != null && LlmHttp.complainsAboutTemperature(res.status(), res.body())) {
+            reader = new Reader(sink);
+            res = http.stream(id(), "POST", url, headers(c), body(c, r, null, true), reader::line);
+        }
+        if (res.status() / 100 != 2) {
+            throw LlmHttp.failure(id(), res.status(), res.body());
+        }
+        return reader.finish(c.model());
+    }
+
     String body(Llm.Config c, Llm.Request r, Double temperature) {
+        return body(c, r, temperature, false);
+    }
+
+    String body(Llm.Config c, Llm.Request r, Double temperature, boolean stream) {
         ObjectNode root = Js.object();
         root.put("model", c.model());
         root.put("max_tokens", c.maxTokens());
         if (temperature != null) {
             root.put("temperature", temperature);
         }
+        if (stream) {
+            root.put("stream", true);
+        }
         if (r.system() != null && !r.system().isBlank()) {
-            root.put("system", r.system());
+            if (r.cache()) {
+                // The instructions are one block that stays the same and one that holds the clock. The break after the first lets
+                // Claude reuse the tools and instructions on every call, and the clock never spoils it.
+                ArrayNode system = root.putArray("system");
+                int at = r.system().indexOf(Llm.VOLATILE);
+                String stable = at < 0 ? r.system() : r.system().substring(0, at);
+                ObjectNode first = system.addObject();
+                first.put("type", "text");
+                first.put("text", stable);
+                first.putObject("cache_control").put("type", "ephemeral");
+                if (at >= 0 && !r.system().substring(at).isBlank()) {
+                    ObjectNode second = system.addObject();
+                    second.put("type", "text");
+                    second.put("text", r.system().substring(at).stripLeading());
+                }
+            } else {
+                root.put("system", r.system());
+            }
         }
         if (!r.tools().isEmpty()) {
             ArrayNode tools = root.putArray("tools");
@@ -137,6 +177,13 @@ public class AnthropicClient implements LlmClient {
                 default -> throw new IllegalArgumentException("Unknown message role " + m.role());
             }
         }
+        if (r.cache() && messages.size() > 0) {
+            // A second break at the end of the chat, so what was already said is reused by the next step of the same request.
+            JsonNode content = messages.get(messages.size() - 1).path("content");
+            if (content.isArray() && content.size() > 0 && content.get(content.size() - 1) instanceof ObjectNode last) {
+                last.putObject("cache_control").put("type", "ephemeral");
+            }
+        }
         return Js.write(root);
     }
 
@@ -162,8 +209,150 @@ public class AnthropicClient implements LlmClient {
         }
         JsonNode usage = j.path("usage");
         String model = Js.str(j, "model");
-        return new Llm.Response(text.toString(), calls, Js.str(j, "stop_reason"), Js.integer(usage, "input_tokens", 0), Js.integer(usage, "output_tokens", 0),
+        return new Llm.Response(text.toString(), calls, Js.str(j, "stop_reason"), inputTokens(usage), Js.integer(usage, "output_tokens", 0),
                 model.isEmpty() ? requestedModel : model, null);
+    }
+
+    /** What the request read, whether Claude had to read it fresh or took it from its cache. */
+    private static int inputTokens(JsonNode usage) {
+        return Js.integer(usage, "input_tokens", 0) + Js.integer(usage, "cache_read_input_tokens", 0) + Js.integer(usage, "cache_creation_input_tokens", 0);
+    }
+
+    /** Puts an answer together from the events of a stream, passing the words on as they come. */
+    private final class Reader {
+
+        private final Llm.Sink sink;
+        private final Sse sse = new Sse(this::event);
+        private final StringBuilder text = new StringBuilder();
+        private final Map<Integer, Block> blocks = new TreeMap<>();
+        private String model = "";
+        private String stopReason = "";
+        private boolean stopped;
+        private int input;
+        private int cacheRead;
+        private int cacheWrite;
+        private int output;
+
+        Reader(Llm.Sink sink) {
+            this.sink = sink;
+        }
+
+        private static final class Block {
+            final String type;
+            final String id;
+            final String name;
+            final StringBuilder json = new StringBuilder();
+
+            Block(String type, String id, String name) {
+                this.type = type;
+                this.id = id;
+                this.name = name;
+            }
+        }
+
+        void line(String line) {
+            sse.line(line);
+        }
+
+        private void words(String delta) {
+            if (delta == null || delta.isEmpty()) {
+                return;
+            }
+            text.append(delta);
+            sink.text(delta);
+        }
+
+        private void usage(JsonNode u) {
+            if (u.has("input_tokens")) {
+                input = Js.integer(u, "input_tokens", input);
+            }
+            if (u.has("cache_read_input_tokens")) {
+                cacheRead = Js.integer(u, "cache_read_input_tokens", cacheRead);
+            }
+            if (u.has("cache_creation_input_tokens")) {
+                cacheWrite = Js.integer(u, "cache_creation_input_tokens", cacheWrite);
+            }
+            if (u.has("output_tokens")) {
+                output = Js.integer(u, "output_tokens", output);
+            }
+        }
+
+        private void event(String data) {
+            JsonNode j = Js.parseOrNull(data);
+            if (j == null) {
+                return;
+            }
+            switch (Js.str(j, "type")) {
+                case "message_start" -> {
+                    JsonNode message = j.path("message");
+                    model = Js.str(message, "model");
+                    usage(message.path("usage"));
+                }
+                case "content_block_start" -> {
+                    JsonNode block = j.path("content_block");
+                    blocks.put(Js.integer(j, "index", blocks.size()), new Block(Js.str(block, "type"), Js.str(block, "id"), Js.str(block, "name")));
+                    if ("text".equals(Js.str(block, "type"))) {
+                        words(Js.str(block, "text"));
+                    }
+                }
+                case "content_block_delta" -> {
+                    JsonNode delta = j.path("delta");
+                    switch (Js.str(delta, "type")) {
+                        case "text_delta" -> words(Js.str(delta, "text"));
+                        case "input_json_delta" -> {
+                            Block b = blocks.get(Js.integer(j, "index", -1));
+                            if (b != null) {
+                                b.json.append(Js.str(delta, "partial_json"));
+                            }
+                        }
+                        default -> {
+                            // thinking and other kinds are not shown
+                        }
+                    }
+                }
+                case "message_delta" -> {
+                    String reason = Js.str(j.path("delta"), "stop_reason");
+                    if (!reason.isEmpty()) {
+                        stopReason = reason;
+                    }
+                    usage(j.path("usage"));
+                }
+                case "message_stop" -> stopped = true;
+                case "error" -> {
+                    JsonNode error = j.path("error");
+                    String type = Js.str(error, "type");
+                    String message = Js.str(error, "message");
+                    boolean busy = "overloaded_error".equals(type) || "rate_limit_error".equals(type);
+                    throw new LlmException(busy ? LlmException.Kind.RATE_LIMIT : LlmException.Kind.SERVER, id(), 0,
+                            id().label() + (busy ? " is busy. " : " had a problem. ") + message);
+                }
+                default -> {
+                    // ping and anything new
+                }
+            }
+        }
+
+        Llm.Response finish(String requestedModel) {
+            if (!sse.sawData()) {
+                // Not a stream at all: a proxy that answered in one piece.
+                String whole = sse.other();
+                if (!whole.isEmpty()) {
+                    return parse(whole, requestedModel);
+                }
+                throw new LlmException(LlmException.Kind.NETWORK, id(), 200, id().label() + " sent an empty answer.");
+            }
+            if (!stopped && stopReason.isEmpty()) {
+                throw new LlmException(LlmException.Kind.NETWORK, id(), 200, id().label() + " stopped answering part way.");
+            }
+            List<Llm.ToolCall> calls = new ArrayList<>();
+            for (Block b : blocks.values()) {
+                if ("tool_use".equals(b.type)) {
+                    JsonNode input = b.json.length() == 0 ? Js.object() : Js.parseOrNull(b.json.toString());
+                    calls.add(new Llm.ToolCall(b.id, b.name, input != null && input.isObject() ? input : Js.object()));
+                }
+            }
+            return new Llm.Response(text.toString(), calls, stopReason, input + cacheRead + cacheWrite, output, model.isEmpty() ? requestedModel : model, null);
+        }
     }
 
     @Override

@@ -33,11 +33,19 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 
 /**
  * The agent's loop. It asks the model what to do, runs the tools it names, hands the results back, and repeats until the model
@@ -55,6 +63,10 @@ public class AgentRunner {
 
     static final String STOPPED = "STOPPED";
     private static final int OUTPUT_CAP = 100_000;
+    /** How often the words written so far are saved, so a chat that is being followed shows them without a write per word. */
+    private static final long FLUSH_MS = 250;
+    /** The most lookups run at the same time for one message. */
+    private static final int MAX_PARALLEL = 4;
 
     private final ChatStore chats;
     private final LibraryStore library;
@@ -143,25 +155,31 @@ public class AgentRunner {
             all = chats.messages(conversationId);
             Llm.Request request = new Llm.Request(prompts.system(who, timezone),
                     Transcript.build(all, settings.integer(SettingsCatalog.HISTORY, 40), id -> library.attachment(id), id -> library.report(id), true),
-                    tools.forModel());
-            ProviderRouter.Routed routed = router.complete(request);
+                    tools.forModel(), settings.flag(SettingsCatalog.PROMPT_CACHE));
+            Streamer streamer = new Streamer(who, conversationId, turnId);
+            ProviderRouter.Routed routed;
+            try {
+                routed = router.complete(request, streamer);
+            } catch (Llm.Aborted e) {
+                streamer.keepAsStopped();
+                return STOPPED;
+            } catch (RuntimeException e) {
+                streamer.discard();
+                throw e;
+            }
             Llm.Response response = routed.response();
 
-            ChatMessage m = new ChatMessage();
-            m.id = Ids.uuid();
-            m.conversationId = conversationId;
-            m.userId = who.owner();
-            m.seq = chats.nextSeq(conversationId);
-            m.turnId = turnId;
-            m.role = "assistant";
+            ChatMessage m = streamer.message();
+            if (m == null) {
+                m = newAssistant(who, conversationId, turnId);
+            }
             m.content = Disclosure.scrub(Text.orEmpty(response.text()));
             m.reasoning = response.reasoning();
             m.provider = routed.provider().name();
             m.model = response.model();
             m.inputTokens = response.inputTokens();
             m.outputTokens = response.outputTokens();
-            m.createdAt = Instant.now();
-            m.updatedAt = m.createdAt;
+            m.updatedAt = Instant.now();
             Set<String> seen = new HashSet<>();
             for (Llm.ToolCall c : response.toolCalls()) {
                 m.toolCalls.add(prepare(c, seen, conversationId, who));
@@ -178,6 +196,99 @@ public class AgentRunner {
             String state = settle(who, m, timezone);
             if (!state.isEmpty()) {
                 return state;
+            }
+        }
+    }
+
+    private ChatMessage newAssistant(Principal who, String conversationId, String turnId) {
+        ChatMessage m = new ChatMessage();
+        m.id = Ids.uuid();
+        m.conversationId = conversationId;
+        m.userId = who.owner();
+        m.seq = chats.nextSeq(conversationId);
+        m.turnId = turnId;
+        m.role = "assistant";
+        m.createdAt = Instant.now();
+        m.updatedAt = m.createdAt;
+        return m;
+    }
+
+    /**
+     * Saves the words of an answer while the model is still writing them, so the person sees them appear. The message is created
+     * when the first words arrive and saved again at most every FLUSH_MS. When the answer is complete the loop finishes the same
+     * message. Pressing Stop is noticed on each save, and ends the stream.
+     */
+    private final class Streamer implements Llm.Sink {
+
+        private final Principal who;
+        private final String conversationId;
+        private final String turnId;
+        private final StringBuilder text = new StringBuilder();
+        private ChatMessage message;
+        private long savedAt;
+
+        Streamer(Principal who, String conversationId, String turnId) {
+            this.who = who;
+            this.conversationId = conversationId;
+            this.turnId = turnId;
+        }
+
+        ChatMessage message() {
+            return message;
+        }
+
+        @Override
+        public void text(String delta) {
+            text.append(delta);
+            long now = System.currentTimeMillis();
+            if (message == null) {
+                if (text.toString().isBlank()) {
+                    return;
+                }
+                message = newAssistant(who, conversationId, turnId);
+                message.status = "running";
+                save(now);
+                return;
+            }
+            if (now - savedAt >= FLUSH_MS) {
+                save(now);
+                if (chats.cancelRequested(conversationId)) {
+                    throw new Llm.Aborted();
+                }
+            }
+        }
+
+        @Override
+        public void reset() {
+            text.setLength(0);
+            if (message != null) {
+                save(System.currentTimeMillis());
+            }
+        }
+
+        private void save(long now) {
+            message.content = Disclosure.scrub(text.toString());
+            touch(message);
+            savedAt = now;
+        }
+
+        /** The person pressed Stop: what was written stays, marked as stopped. */
+        void keepAsStopped() {
+            if (message != null) {
+                message.content = Disclosure.scrub(text.toString());
+                message.status = "stopped";
+                touch(message);
+            }
+        }
+
+        /** The model failed part way: the half written message is removed, so the error is all the person sees. */
+        void discard() {
+            if (message != null) {
+                try {
+                    chats.deleteMessagesFrom(conversationId, message.seq);
+                } catch (RuntimeException e) {
+                    log.warn("Could not remove the half written answer: {}", e.getMessage());
+                }
             }
         }
     }
@@ -243,18 +354,22 @@ public class AgentRunner {
         if (changed) {
             touch(m);
         }
+        // Lookups that change nothing and sit next to each other run together. Anything else runs alone, in the order the model gave.
+        boolean together = settings.flag(SettingsCatalog.PARALLEL_TOOLS);
+        List<ToolCallRecord> lookups = new ArrayList<>();
         for (ToolCallRecord rec : m.toolCalls) {
             if (!ToolCallRecord.APPROVED.equals(rec.status)) {
                 continue;
             }
-            if (chats.cancelRequested(m.conversationId)) {
-                rec.status = ToolCallRecord.DENIED;
-                rec.output = fail("The person pressed Stop before this ran.");
-                touch(m);
+            if (together && Risk.READ.name().equals(rec.risk)) {
+                lookups.add(rec);
                 continue;
             }
-            execute(who, m, rec, timezone);
+            runLookups(who, m, lookups, timezone);
+            lookups.clear();
+            runOne(who, m, rec, timezone);
         }
+        runLookups(who, m, lookups, timezone);
         if (chats.cancelRequested(m.conversationId)) {
             denyPending(m, "The person pressed Stop.");
             m.status = "stopped";
@@ -267,7 +382,110 @@ public class AgentRunner {
         return pending ? Conversation.WAITING : "";
     }
 
-    private void execute(Principal who, ChatMessage m, ToolCallRecord rec, String timezone) {
+    /** What a call needs to run, once it has been checked. */
+    private record Job(ToolCallRecord rec, Tool tool, JsonNode input, ToolContext context) {
+    }
+
+    private record Outcome(ToolResult result, long millis) {
+    }
+
+    /** Runs one call, after checking for Stop. */
+    private void runOne(Principal who, ChatMessage m, ToolCallRecord rec, String timezone) {
+        if (denyIfStopped(m, rec)) {
+            return;
+        }
+        Job job = begin(who, m, rec, timezone);
+        touch(m);
+        if (job == null) {
+            return;
+        }
+        Outcome outcome = run(job);
+        conclude(who, m, job, outcome, timezone);
+    }
+
+    /**
+     * Runs calls that only read at the same time, at most MAX_PARALLEL together. Everything is saved from this thread, one call at
+     * a time as each finishes, because the message they all belong to must not be saved from two threads at once.
+     */
+    private void runLookups(Principal who, ChatMessage m, List<ToolCallRecord> recs, String timezone) {
+        if (recs.size() < 2) {
+            for (ToolCallRecord rec : recs) {
+                runOne(who, m, rec, timezone);
+            }
+            return;
+        }
+        List<Job> jobs = new ArrayList<>();
+        for (ToolCallRecord rec : recs) {
+            if (denyIfStopped(m, rec)) {
+                continue;
+            }
+            Job job = begin(who, m, rec, timezone);
+            if (job != null) {
+                jobs.add(job);
+            }
+        }
+        touch(m);
+        if (jobs.isEmpty()) {
+            return;
+        }
+        Semaphore gate = new Semaphore(MAX_PARALLEL);
+        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            ExecutorCompletionService<Outcome> finished = new ExecutorCompletionService<>(pool);
+            Map<Future<Outcome>, Job> byFuture = new HashMap<>();
+            for (Job job : jobs) {
+                byFuture.put(finished.submit(() -> {
+                    gate.acquire();
+                    try {
+                        return run(job);
+                    } finally {
+                        gate.release();
+                    }
+                }), job);
+            }
+            for (int i = 0; i < jobs.size(); i++) {
+                Future<Outcome> future;
+                try {
+                    future = finished.take();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    for (Job left : jobs) {
+                        if (ToolCallRecord.RUNNING.equals(left.rec().status)) {
+                            left.rec().status = ToolCallRecord.ERROR;
+                            left.rec().output = fail("This call was interrupted, so it may or may not have gone through. Check the result before doing it again.");
+                        }
+                    }
+                    touch(m);
+                    return;
+                }
+                Job job = byFuture.get(future);
+                Outcome outcome;
+                try {
+                    outcome = future.get();
+                } catch (ExecutionException | InterruptedException e) {
+                    log.warn("Tool {} failed: {}", job.rec().name, e.toString());
+                    outcome = new Outcome(ToolResult.fail("The tool failed. Tell the person it could not be done."), 0);
+                }
+                conclude(who, m, job, outcome, timezone);
+            }
+        }
+    }
+
+    /** True, with the call declined, when the person pressed Stop before it ran. */
+    private boolean denyIfStopped(ChatMessage m, ToolCallRecord rec) {
+        if (!chats.cancelRequested(m.conversationId)) {
+            return false;
+        }
+        rec.status = ToolCallRecord.DENIED;
+        rec.output = fail("The person pressed Stop before this ran.");
+        touch(m);
+        return true;
+    }
+
+    /**
+     * Checks a call that is cleared to run and marks it RUNNING. Returns null when it cannot run, with the call already marked as
+     * an error. Nothing is saved: the caller saves the message.
+     */
+    private Job begin(Principal who, ChatMessage m, ToolCallRecord rec, String timezone) {
         Optional<Tool> found = tools.find(rec.name);
         JsonNode input = Js.parseOrNull(rec.input);
         if (input == null || !input.isObject()) {
@@ -276,8 +494,7 @@ public class AgentRunner {
         if (found.isEmpty()) {
             rec.status = ToolCallRecord.ERROR;
             rec.output = fail("The tool " + rec.name + " is switched off.");
-            touch(m);
-            return;
+            return null;
         }
         Tool tool = found.get();
         String refusal = tool.refusal(input);
@@ -285,24 +502,33 @@ public class AgentRunner {
             rec.status = ToolCallRecord.ERROR;
             rec.output = fail(refusal);
             audit(who, m.conversationId, rec, "Refused: " + refusal);
-            touch(m);
-            return;
+            return null;
         }
         rec.status = ToolCallRecord.RUNNING;
         rec.startedAt = Instant.now();
-        touch(m);
+        return new Job(rec, tool, input, new ToolContext(who, m.conversationId, timezone, rec.approvedBy));
+    }
+
+    /** Runs the tool. Safe to call from any thread: it touches nothing but the tool. */
+    private Outcome run(Job job) {
         long started = System.currentTimeMillis();
         ToolResult result;
         try {
-            result = tool.run(new ToolContext(who, m.conversationId, timezone, rec.approvedBy), input);
+            result = job.tool().run(job.context(), job.input());
         } catch (RuntimeException e) {
-            log.warn("Tool {} failed: {}", rec.name, e.toString());
+            log.warn("Tool {} failed: {}", job.rec().name, e.toString());
             result = ToolResult.fail("The tool failed. Tell the person it could not be done.");
         }
-        rec.durationMs = System.currentTimeMillis() - started;
+        return new Outcome(result, System.currentTimeMillis() - started);
+    }
+
+    /** Writes what a finished tool returned onto its call and saves. */
+    private void conclude(Principal who, ChatMessage m, Job job, Outcome outcome, String timezone) {
+        ToolCallRecord rec = job.rec();
+        rec.durationMs = outcome.millis();
         // Secrets are hidden and instructions in the data are flagged before anything reads the answer: the model, the saved chat and the person.
-        rec.output = Text.clip(ToolOutputGuard.clean(result.content()), OUTPUT_CAP);
-        rec.status = result.error() ? ToolCallRecord.ERROR : ToolCallRecord.DONE;
+        rec.output = Text.clip(ToolOutputGuard.clean(outcome.result().content()), OUTPUT_CAP);
+        rec.status = outcome.result().error() ? ToolCallRecord.ERROR : ToolCallRecord.DONE;
         touch(m);
         receipts.afterRun(who, rec, timezone);
     }

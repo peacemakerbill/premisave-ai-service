@@ -22,6 +22,15 @@ public class InMemoryChatStore implements ChatStore {
     private final Map<String, Conversation> conversations = new LinkedHashMap<>();
     private final Map<String, ChatMessage> messages = new LinkedHashMap<>();
 
+    /** The conversation that was started last, for a test that needs its id while a run is still going. */
+    public synchronized String lastConversationId() {
+        String last = null;
+        for (String id : conversations.keySet()) {
+            last = id;
+        }
+        return last;
+    }
+
     @Override
     public synchronized Conversation save(Conversation c) {
         conversations.put(c.id, copy(c));
