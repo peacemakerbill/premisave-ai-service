@@ -1,6 +1,7 @@
 package com.premisave.ai.tools;
 
 import com.premisave.ai.model.Report;
+import com.premisave.ai.security.Redactor;
 import com.premisave.ai.settings.SettingsCatalog;
 import com.premisave.ai.settings.SettingsService;
 import com.premisave.ai.store.LibraryStore;
@@ -87,7 +88,7 @@ public class CreateReportTool implements Tool {
         r.title = Text.clip(title, 200);
         r.format = format;
         r.filename = fileName(Js.str(input, "filename"), title, format);
-        r.content = content;
+        r.content = Redactor.text(content);
         r.createdAt = Instant.now();
         library.save(r);
         ObjectNode out = Js.object();

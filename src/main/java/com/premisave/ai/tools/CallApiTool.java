@@ -3,6 +3,7 @@ package com.premisave.ai.tools;
 import com.premisave.ai.catalog.ApiCatalog;
 import com.premisave.ai.catalog.ServiceRegistry;
 import com.premisave.ai.model.AuditEntry;
+import com.premisave.ai.security.Redactor;
 import com.premisave.ai.settings.SettingsCatalog;
 import com.premisave.ai.settings.SettingsService;
 import com.premisave.ai.store.LibraryStore;
@@ -110,7 +111,7 @@ public class CallApiTool implements Tool {
             audit.status = reply.status();
             audit.ok = reply.ok();
             if (!reply.ok()) {
-                audit.error = Text.clip(reply.body(), 300);
+                audit.error = Redactor.text(Text.clip(reply.body(), 300));
             }
             return ToolResult.ok(format(reply, r));
         } catch (ServiceGateway.GatewayException e) {
@@ -138,7 +139,7 @@ public class CallApiTool implements Tool {
         a.path = r.path();
         a.risk = risk.name();
         a.approvedBy = ctx.approvedBy();
-        a.summary = Text.clip(r.describe(), 900);
+        a.summary = Redactor.text(Text.clip(r.describe(), 900));
         a.createdAt = Instant.now();
         return a;
     }

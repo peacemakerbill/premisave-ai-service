@@ -34,6 +34,18 @@
       "defaultValue": "*"
     },
     {
+      "name": "ai.security.failed-auth-per-minute",
+      "type": "java.lang.Integer",
+      "description": "The most requests with a missing or bad token one address may send in a minute. After that it is slowed down. 0 switches the limit off.",
+      "defaultValue": 30
+    },
+    {
+      "name": "ai.security.requests-per-minute",
+      "type": "java.lang.Integer",
+      "description": "The most requests one signed in person may make in a minute. 0 switches the limit off.",
+      "defaultValue": 300
+    },
+    {
       "name": "ai.catalog-dir",
       "type": "java.lang.String",
       "description": "A folder with newer endpoint files made by tool/scan_services.py. Leave empty to use the files built into the jar."

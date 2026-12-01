@@ -13,6 +13,7 @@ import com.premisave.ai.settings.SettingsService;
 import com.premisave.ai.tools.Tool;
 import com.premisave.ai.tools.ServiceGateway;
 import com.premisave.ai.tools.ToolRegistry;
+import com.premisave.ai.util.AiException;
 import com.premisave.ai.util.ApiResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,7 +30,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
-/** What the app needs to draw its screens: who is signed in, which provider is active, what the agent can do, and the endpoint catalogue. */
 @RestController
 @RequestMapping("/api/ai")
 public class StatusController {
@@ -53,16 +53,32 @@ public class StatusController {
         this.executor = executor;
     }
 
+    /**
+     * What the app needs to draw its screens. A person gets only what they need: whether Premisave AI is on and ready, who they are signed in as,
+     * and whether they are an administrator. Which company's model answers, which tools exist, which services and how many endpoints are behind
+     * it, are shown to administrators only.
+     */
     @GetMapping("/status")
     public ApiResponse<Map<String, Object>> status(HttpServletRequest request) {
         Principal who = CurrentUser.of(request);
+        boolean admin = who.isAdmin(verifier.adminRoles());
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("enabled", settings.flag(SettingsCatalog.ENABLED));
+        m.put("ready", router.order().stream().anyMatch(router::configured));
+        Map<String, Object> me = new LinkedHashMap<>();
+        me.put("kind", who.kind().name());
+        me.put("email", who.email());
+        me.put("role", who.role());
+        me.put("admin", admin);
+        me.put("developerConnected", who.reaches("developer"));
+        m.put("me", me);
+        if (!admin) {
+            return ApiResponse.ok("Status", m);
+        }
         ProviderId active = router.active();
         m.put("provider", active.name());
         m.put("providerLabel", active.label());
         m.put("model", settings.get(active.settingKey("model")));
-        m.put("ready", router.order().stream().anyMatch(router::configured));
         List<Map<String, Object>> providers = new ArrayList<>();
         for (ProviderId p : ProviderId.values()) {
             Map<String, Object> o = new LinkedHashMap<>();
@@ -95,14 +111,7 @@ public class StatusController {
             services.add(o);
         }
         m.put("services", services);
-        Map<String, Object> me = new LinkedHashMap<>();
-        me.put("kind", who.kind().name());
         me.put("userId", who.userId());
-        me.put("email", who.email());
-        me.put("role", who.role());
-        me.put("admin", who.isAdmin(verifier.adminRoles()));
-        me.put("developerConnected", who.reaches("developer"));
-        m.put("me", me);
         m.put("catalogEndpoints", catalog.size());
         return ApiResponse.ok("Status", m);
     }
@@ -110,7 +119,7 @@ public class StatusController {
     /** Pings each service this person can reach. Slow when a service is down (a few seconds), so it is separate from /status. */
     @GetMapping("/services/health")
     public ApiResponse<List<Map<String, Object>>> health(HttpServletRequest request) {
-        Principal who = CurrentUser.of(request);
+        Principal who = adminOnly(request);
         List<CompletableFuture<Map<String, Object>>> futures = new ArrayList<>();
         for (ServiceInfo s : catalog.services()) {
             if (!who.reaches(s.id())) {
@@ -133,13 +142,24 @@ public class StatusController {
     }
 
     @GetMapping("/catalog/services")
-    public ApiResponse<List<ServiceInfo>> catalogServices() {
+    public ApiResponse<List<ServiceInfo>> catalogServices(HttpServletRequest request) {
+        adminOnly(request);
         return ApiResponse.ok("Services", catalog.services());
     }
 
     @GetMapping("/catalog/search")
-    public ApiResponse<List<Endpoint>> catalogSearch(@RequestParam(defaultValue = "") String query, @RequestParam(required = false) String service,
+    public ApiResponse<List<Endpoint>> catalogSearch(HttpServletRequest request, @RequestParam(defaultValue = "") String query, @RequestParam(required = false) String service,
                                                      @RequestParam(required = false) String method, @RequestParam(defaultValue = "25") int limit) {
+        adminOnly(request);
         return ApiResponse.ok("Endpoints", catalog.search(query, service, method, Math.max(1, Math.min(limit, 100))));
+    }
+
+    /** The endpoint catalogue and the service health are the map of the platform, so only administrators may read them. */
+    private Principal adminOnly(HttpServletRequest request) {
+        Principal who = CurrentUser.of(request);
+        if (!who.isAdmin(verifier.adminRoles())) {
+            throw AiException.forbidden("Only a Premisave administrator can do this.");
+        }
+        return who;
     }
 }

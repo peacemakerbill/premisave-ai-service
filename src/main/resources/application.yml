@@ -8,6 +8,14 @@ server:
       forwarded:
         strategy: framework
   shutdown: graceful
+  # Errors never carry a message, a stack trace or the name of the class that failed.
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+    whitelabel:
+      enabled: false
 
 spring:
   application:
@@ -68,6 +76,10 @@ ai:
   encryption-key: ${AI_ENCRYPTION_KEY:}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
+  security:
+    # Bad tokens one address may send in a minute before it is slowed down, and requests one person may make in a minute.
+    failed-auth-per-minute: ${AI_FAILED_AUTH_PER_MINUTE:30}
+    requests-per-minute: ${AI_REQUESTS_PER_MINUTE:300}
   # A folder with newer endpoint files from tool/scan_services.py, or empty to use the ones built into the jar.
   catalog-dir: ${AI_CATALOG_DIR:}
 

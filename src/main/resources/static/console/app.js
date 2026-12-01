@@ -333,15 +333,6 @@
 
   function renderBadges() {
     var s = S.status;
-    var b = $('provider-badge');
-    var provider = s ? s.providerLabel + (s.model ? ' · ' + s.model : '') : '';
-    if (S.cur && S.cur.lastProvider) {
-      var label = S.cur.lastProvider;
-      (s && s.providers || []).forEach(function (p) { if (p.id === S.cur.lastProvider) label = p.label; });
-      provider = label + (S.cur.lastModel ? ' · ' + S.cur.lastModel : '');
-    }
-    b.textContent = provider;
-    b.hidden = !provider;
     var rb = $('run-badge');
     if (S.cur && S.cur.running) { rb.hidden = false; rb.textContent = 'Working'; rb.className = 'badge run'; }
     else if (S.cur && S.cur.waitingApproval) { rb.hidden = false; rb.textContent = 'Waiting for you'; rb.className = 'badge run wait'; }
@@ -544,7 +535,7 @@
     list.forEach(function (m) {
       var ctx = { busy: busy, last: last && last.id === m.id, lastUser: lastUser && lastUser.id === m.id, editing: S.editing === m.id };
       var sig = JSON.stringify([m.updatedAt, m.status, m.error, m.feedback, (m.content || '').length, m.editedAt,
-        (m.toolCalls || []).map(function (t) { return [t.id, t.status, t.output ? pretty(t.output).length : 0]; }), ctx]);
+        (m.toolCalls || []).map(function (t) { return [t.id, t.status, t.result, (t.details || []).length]; }), ctx]);
       var rec = drawn[m.id];
       if (!rec || rec.sig !== sig) rec = drawn[m.id] = { sig: sig, node: buildMessage(m, ctx) };
       keep[m.id] = true;
@@ -618,19 +609,8 @@
     return h('div', { class: 'msg user', 'data-id': m.id }, [col]);
   }
 
-  function friendly(c) {
-    var i = c.input || {};
-    switch (c.name) {
-      case 'call_api': return ((i.method || '') + ' ' + (i.service || '') + (i.path ? ' · ' + i.path : '')).trim();
-      case 'search_api': return 'Search endpoints: ' + (i.query || '');
-      case 'describe_api': return 'Look up ' + ((i.method || '') + ' ' + (i.service || '') + (i.path ? ' · ' + i.path : '')).trim();
-      case 'send_email': return 'Email to ' + (i.to || '');
-      case 'create_report': return 'Write report: ' + (i.title || '');
-      default: return String(c.name || 'tool').replace(/_/g, ' ');
-    }
-  }
-
   var STATUS_TEXT = { PENDING_APPROVAL: 'Needs approval', APPROVED: 'Approved', RUNNING: 'Running', DONE: 'Done', ERROR: 'Failed', DENIED: 'Declined' };
+  var RISK_WORD = { MONEY: 'money', EMAIL: 'email', DELETE: 'delete', WRITE: 'change' };
   var RISK_NOTE = {
     MONEY: 'This moves money. Check the amount and who receives it.',
     EMAIL: 'This sends an email from the Premisave mail account.',
@@ -654,18 +634,20 @@
     d.addEventListener('toggle', function () { S.open[c.id] = d.open; });
     var head = h('summary', {}, [
       c.status === 'RUNNING' ? h('span', { class: 'spin' }) : null,
-      h('span', { class: 'what', text: friendly(c) }),
-      /^(WRITE|MONEY|DELETE|EMAIL)$/.test(risk) ? h('span', { class: 'pill ' + risk.toLowerCase(), text: risk.toLowerCase() }) : null,
+      h('span', { class: 'what', text: c.title || 'Working on it' }),
+      /^(WRITE|MONEY|DELETE|EMAIL)$/.test(risk) ? h('span', { class: 'pill ' + risk.toLowerCase(), text: RISK_WORD[risk] }) : null,
       h('span', { class: 'pill ' + String(c.status || '').toLowerCase(), text: STATUS_TEXT[c.status] || c.status })
     ]);
     d.appendChild(head);
     var body = h('div', { class: 'tool-body' });
-    if (c.input !== null && c.input !== undefined) body.appendChild(h('div', {}, [h('h5', { text: 'Sent' }), h('pre', { text: pretty(c.input) })]));
-    if (c.output !== null && c.output !== undefined && c.output !== '') {
-      body.appendChild(h('div', {}, [h('h5', { text: 'Result' + (c.durationMs ? ' · ' + c.durationMs + ' ms' : '') }), h('pre', { text: pretty(c.output) + (c.outputCut ? '\n… (cut)' : '') })]));
+    var facts = pending ? (c.details || []) : [];
+    if (facts.length) {
+      var list = h('div', { class: 'facts' });
+      facts.forEach(function (f) { list.appendChild(h('div', { class: 'fact' }, [h('span', { class: 'k', text: f.label + ': ' }), h('span', { class: 'v', text: f.value })])); });
+      body.appendChild(list);
     }
-    if (c.approvedBy && c.approvedBy !== 'auto') body.appendChild(h('div', { class: 'fine', text: 'Approved by ' + c.approvedBy }));
-    d.appendChild(body);
+    if (!pending && c.result && c.status !== 'RUNNING') body.appendChild(h('div', { class: 'fine', text: c.result }));
+    if (body.childNodes.length) d.appendChild(body);
     if (pending) {
       var row = h('div', { class: 'row' }, [
         h('button', { class: 'yes', text: money ? 'Approve and send money' : 'Approve', onclick: function () { decide(m, (function () { var o = {}; o[c.id] = true; return o; })()); } }),
@@ -673,7 +655,6 @@
       ]);
       d.appendChild(h('div', { class: 'approve' }, [
         RISK_NOTE[risk] ? h('div', { class: 'fine', text: RISK_NOTE[risk] }) : null,
-        h('div', { class: 'says', text: c.summary || friendly(c) }),
         row
       ]));
     }
@@ -681,12 +662,12 @@
   }
 
   function reportCard(c) {
-    var o = c.output && typeof c.output === 'object' ? c.output : null;
-    if (!o || !o.reportId) return null;
+    var o = c.report;
+    if (!o || !o.id) return null;
     return h('div', { class: 'report-card' }, [
       h('div', { class: 'info' }, [h('b', { text: o.title || o.filename || 'Report' }), h('span', { text: (o.format || '') + (o.filename ? ' · ' + o.filename : '') })]),
-      h('button', { text: 'View', onclick: function () { openReport(o.reportId); } }),
-      h('button', { class: 'p', text: 'Download', onclick: function () { download('/api/ai/reports/' + o.reportId + '/download', o.filename).catch(fail); } })
+      h('button', { text: 'View', onclick: function () { openReport(o.id); } }),
+      h('button', { class: 'p', text: 'Download', onclick: function () { download('/api/ai/reports/' + o.id + '/download', o.filename).catch(fail); } })
     ]);
   }
 
@@ -706,14 +687,14 @@
       }
       bubble.appendChild(wrap);
       calls.forEach(function (c) {
-        if (c.name === 'create_report' && c.status === 'DONE') {
+        if (c.report) {
           var rc = reportCard(c);
           if (rc) bubble.appendChild(h('div', { class: 'tools' }, [rc]));
         }
       });
     }
     if (m.error || m.status === 'error') bubble.appendChild(h('div', { class: 'err-card', text: m.error || 'Something went wrong.' }));
-    var meta = h('div', { class: 'meta' }, [(m.model ? clip(m.model, 28) + ' · ' : '') + fmtTime(m.createdAt)]);
+    var meta = h('div', { class: 'meta' }, [fmtTime(m.createdAt)]);
     if ((m.content || '').trim()) meta.appendChild(act('Copy', function () {
       try { navigator.clipboard.writeText(m.content).then(function () { toast('Copied'); }, function () { toast('Copy failed', true); }); } catch (e) { toast('Copy failed', true); }
     }));

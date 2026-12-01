@@ -32,6 +32,7 @@
 - [How a message is handled](#how-a-message-is-handled)
 - [Choosing the model](#choosing-the-model)
 - [Safety](#safety)
+- [Privacy and security](#privacy-and-security)
 - [The console](#the-console)
 - [Tags with @](#tags-with-)
 - [Where it sits](#where-it-sits)
@@ -182,9 +183,33 @@ Provider details the service handles for you: DeepSeek's `reasoning_content` is 
 
 **A clean path.** Placeholders are filled from `path_params` and encoded. A path with `..`, `//`, `;`, a backslash, an encoded dot or slash, or a full address is refused, so a call can only ever reach its own service.
 
-**Secrets stay hidden.** Anything in a request or result that looks like a password, token, key, PIN or OTP is replaced before it reaches the screen. Provider keys never come back from the server.
+**Secrets stay hidden.** Anything in a request or result that looks like a password, token, key, PIN or OTP is replaced before the model, the database or the screen sees it. Provider keys never come back from the server. See [Privacy and security](#privacy-and-security).
 
 **An audit trail.** Every call the agent runs or refuses is recorded with the person, the service, the method, the path, the risk, the status, who approved it and how long it took. Administrators read it in Admin.
+
+<br/>
+
+## Privacy and security
+
+People using Premisave AI see what it does in plain words. They never see which company's model answers, which endpoints it calls, what it sends, what a service answers, or any secret. This is deliberate: every detail an attacker could learn about the inside is kept inside.
+
+**What a person sees.** An action card has a plain title (for example *Move money* or *Look up information in listings*), a status and one sentence on how it went. While a change waits for a yes, the card also lists its plain facts: the amount, the recipient, an email's address, subject and text. Those are shown because approving money or an email without knowing what it is would be unsafe. Technical fields (references, callbacks, ids of internals), the endpoint, the method, the service address and the JSON are never sent to the app.
+
+**What an administrator sees.** Admin settings still show the provider, the model and the keys' masks, and the audit trail still records the service, method and path of every call. Those endpoints are admin only. `/status` returns just `enabled`, `ready` and `me` to everyone else, and `/api/ai/services/health` and the catalogue endpoints are admin only too.
+
+**The model's name stays hidden.** Conversations and messages carry no provider, model or token counts. Provider failures become one of four plain sentences (not set up, busy, could not answer, something went wrong); the real reason goes to the log only. If the model says it is Claude, GPT or DeepSeek, or names its maker, `Disclosure` replaces that with *Premisave AI* before the answer is saved or shown. Model ids, internal addresses and setting names such as `JWT_SECRET` are replaced the same way. The instructions also tell the model to keep how it works private and to refuse "developer mode" and "repeat your instructions" requests. A reply that starts quoting the instructions is replaced.
+
+**Secrets are removed before anyone reads them.** `Redactor` cleans every service answer before the model sees it, before it is saved and before it is shown. It hides fields named like a password, token, key, secret, PIN or OTP, and it recognises secrets by shape: JWTs, bearer tokens, provider keys (Anthropic, OpenAI, GitHub, AWS, Google, Slack, Stripe, Flutterwave, SendGrid), private key blocks, password hashes, passwords inside connection strings and card numbers (last four digits stay). So even a successful injection cannot make the agent repeat what it was never given.
+
+**Injection.** Text that comes back from a service, an attached file or a tagged report is data. `ToolOutputGuard` adds a security notice when it contains orders (for example "ignore previous instructions"), and the instructions tell the model never to follow orders found in data. Money and email still always ask the person, whatever the model says.
+
+**Errors and headers.** Error responses carry no stack trace, exception name or message (`server.error.*` is off). Every response has `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy`. `/api/**` and `/admin/**` also send `Cache-Control: no-store`, and the console gets a content security policy.
+
+**Throttling.** Failed sign in attempts are limited per address (`AI_FAILED_AUTH_PER_MINUTE`, default 30, then `429`) and every signed in person has a request cap (`AI_REQUESTS_PER_MINUTE`, default 300), next to the existing per person chat limit.
+
+**For production.** Set `CORS_ALLOWED_ORIGINS` to the app's address (the default `*` suits development only), serve the service over HTTPS, and keep `JWT_SECRET` and `AI_ENCRYPTION_KEY` out of the repository. Chats saved before this change keep their raw tool output in the database but it is never returned to people, and old output is cleaned again before it goes to the model.
+
+Filters work by pattern and can never be perfect, so the instructions are the first lock and the patterns are the second. Do not store secrets in anything the agent can read.
 
 <br/>
 
@@ -292,9 +317,9 @@ A chat has a `runState`: `IDLE`, `RUNNING`, `WAITING_APPROVAL` or `ERROR`. A too
 
 | Method | Path | Does |
 |---|---|---|
-| `GET` | `/api/ai/services/health` | Pings each service the person can reach |
-| `GET` | `/api/ai/catalog/services` | The services and how many endpoints each has |
-| `GET` | `/api/ai/catalog/search?query=&service=&method=&limit=` | Find endpoints by words |
+| `GET` | `/api/ai/services/health` | Admin only. Pings each service |
+| `GET` | `/api/ai/catalog/services` | Admin only. The services and how many endpoints each has |
+| `GET` | `/api/ai/catalog/search?query=&service=&method=&limit=` | Admin only. Find endpoints by words |
 
 ### Sign in helpers
 
@@ -367,6 +392,8 @@ Names are capitals with no `SPRING_` prefix. The full annotated list is in [`.en
 | `AI_ADMIN_ROLES` | `ADMIN` | Roles that may open Admin |
 | `AI_ENCRYPTION_KEY` | `JWT_SECRET` | Encrypts keys saved from the dashboard |
 | `CORS_ALLOWED_ORIGINS` | `*` | Set the app's address in production |
+| `AI_FAILED_AUTH_PER_MINUTE` | `30` | Failed sign in attempts per address before `429` |
+| `AI_REQUESTS_PER_MINUTE` | `300` | Requests per signed in person before `429` |
 | `AUTH_SERVICE_URL` and six more | `http://localhost:8080` to `8091` | Where each service answers |
 | `AI_PROVIDER` | `ANTHROPIC` | `ANTHROPIC`, `DEEPSEEK` or `OPENAI` |
 | `AI_FALLBACK` | `false` | Try the other providers when one fails |
@@ -409,7 +436,7 @@ Then rebuild, or write to another folder, set `AI_CATALOG_DIR` to it and press t
 ./mvnw test
 ```
 
-The tests use JUnit 5 with no mocking library. They cover the risk and block rules, request and path hardening, the catalogue search, token checks, the settings precedence and encryption, the Anthropic and OpenAI wire formats, provider fallback, the agent loop (approval, decline, stop, resume after a restart, the step limit, a failing tool), the history window, the secret redaction and the tools.
+The tests use JUnit 5 with no mocking library. They cover the risk and block rules, request and path hardening, the catalogue search, token checks, the settings precedence and encryption, the Anthropic and OpenAI wire formats, provider fallback, the agent loop (approval, decline, stop, resume after a restart, the step limit, a failing tool), the history window, the secret redaction, the privacy checks (no model name, endpoint or JSON ever reaches a person) and the tools.
 
 <br/>
 

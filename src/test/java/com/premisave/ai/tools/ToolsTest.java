@@ -113,7 +113,8 @@ class ToolsTest {
         f.http.failWith(new java.io.IOException("connection refused"));
         ToolResult r = tool.run(ctx(f.alice), Js.parse("{\"service\":\"wallet\",\"method\":\"GET\",\"path\":\"/wallet/balance\"}"));
         assertTrue(r.error());
-        assertTrue(r.content().contains("did not answer"), r.content());
+        assertTrue(r.content().contains("not available right now"), r.content());
+        assertFalse(r.content().contains("connection refused") || r.content().contains("localhost") || r.content().contains("8084"), r.content());
     }
 
     @Test

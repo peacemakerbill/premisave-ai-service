@@ -69,7 +69,7 @@ public class ToolPolicy {
     /** Why this call is refused, or null when it may go ahead (possibly after approval). */
     public String blockedReason(String method, String path, Risk risk) {
         if (!METHODS.contains(Text.upper(method))) {
-            return "Only GET, POST, PUT, PATCH and DELETE are allowed.";
+            return "That kind of request is not allowed. Use GET, POST, PUT, PATCH or DELETE.";
         }
         String clean = path;
         int q = clean.indexOf('?');
@@ -81,11 +81,11 @@ public class ToolPolicy {
         }
         for (String pattern : settings.list(SettingsCatalog.BLOCKED_PATHS)) {
             if (Globs.matches(pattern, clean)) {
-                return "The path " + clean + " is blocked by the administrator's rules (" + pattern + ").";
+                return "That action is blocked for the assistant. Tell the person you cannot do it, and do not look for a way around it.";
             }
         }
         if (risk == Risk.MONEY && settings.flagOff(SettingsCatalog.ALLOW_MONEY)) {
-            return "Moving money through the agent is switched off.";
+            return "Moving money through the assistant is switched off. Tell the person to do it in the app.";
         }
         return null;
     }

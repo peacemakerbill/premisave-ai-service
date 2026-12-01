@@ -217,6 +217,12 @@ public class InMemoryChatStore implements ChatStore {
             ToolCallRecord c = new ToolCallRecord();
             c.id = r.id;
             c.name = r.name;
+            c.kind = r.kind;
+            c.title = r.title;
+            c.details = new ArrayList<>();
+            for (ToolCallRecord.Detail d : r.details) {
+                c.details.add(new ToolCallRecord.Detail(d.label, d.value));
+            }
             c.input = r.input;
             c.status = r.status;
             c.output = r.output;

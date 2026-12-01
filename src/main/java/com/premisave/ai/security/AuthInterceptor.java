@@ -5,6 +5,7 @@ import com.premisave.ai.util.Js;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -18,9 +19,16 @@ import java.nio.charset.StandardCharsets;
 public class AuthInterceptor implements HandlerInterceptor {
 
     private final TokenVerifier verifier;
+    private final RateLimiter limiter;
+    private final int failedPerMinute;
+    private final int requestsPerMinute;
 
-    public AuthInterceptor(TokenVerifier verifier) {
+    public AuthInterceptor(TokenVerifier verifier, RateLimiter limiter, @Value("${ai.security.failed-auth-per-minute:30}") int failedPerMinute,
+                           @Value("${ai.security.requests-per-minute:300}") int requestsPerMinute) {
         this.verifier = verifier;
+        this.limiter = limiter;
+        this.failedPerMinute = failedPerMinute;
+        this.requestsPerMinute = requestsPerMinute;
     }
 
     @Override
@@ -31,9 +39,12 @@ public class AuthInterceptor implements HandlerInterceptor {
         String header = request.getHeader("Authorization");
         Principal principal = verifier.verify(header);
         if (principal == null) {
-            reject(response, 401, verifier.configured()
-                    ? "Sign in again: the token is missing, expired or not valid for this service."
-                    : "This service has no JWT_SECRET, so it cannot check who you are.");
+            // Someone guessing tokens is slowed down: each address may fail only so many times a minute.
+            if (!limiter.allow("badauth:" + request.getRemoteAddr(), failedPerMinute)) {
+                reject(response, 429, "Too many failed attempts. Wait a minute.");
+                return false;
+            }
+            reject(response, 401, "Sign in again: the token is missing, expired or not valid for this service.");
             return false;
         }
         String developerToken = request.getHeader("X-Developer-Token");
@@ -42,6 +53,10 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
         if (request.getRequestURI().startsWith("/admin/") && !principal.isAdmin(verifier.adminRoles())) {
             reject(response, 403, "Only a Premisave administrator can do this.");
+            return false;
+        }
+        if (!limiter.allow("requests:" + principal.owner(), requestsPerMinute)) {
+            reject(response, 429, "Too many requests. Wait a moment and try again.");
             return false;
         }
         request.setAttribute(CurrentUser.ATTRIBUTE, principal);

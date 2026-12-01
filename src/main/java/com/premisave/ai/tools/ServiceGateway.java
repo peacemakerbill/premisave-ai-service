@@ -5,6 +5,8 @@ import com.premisave.ai.llm.HttpTransport;
 import com.premisave.ai.security.Principal;
 import com.premisave.ai.util.Js;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -18,6 +20,8 @@ import java.util.Map;
 /** Calls the other Premisave services as the person, with their own token. */
 @Component
 public class ServiceGateway {
+
+    private static final Logger log = LoggerFactory.getLogger(ServiceGateway.class);
 
     /** What a service answered. [body] is the raw text. */
     public record Reply(int status, String contentType, String body) {
@@ -43,7 +47,7 @@ public class ServiceGateway {
     }
 
     public Reply call(Principal who, String service, String method, String path, Map<String, String> query, JsonNode body) {
-        String base = registry.url(service).orElseThrow(() -> new GatewayException("The " + service + " service has no address set (" + service.toUpperCase() + "_SERVICE_URL)."));
+        String base = registry.url(service).orElseThrow(() -> unavailable(service, "no address is set"));
         String token = who.tokenFor(service);
         if (token == null) {
             throw new GatewayException(service.equals("developer")
@@ -76,13 +80,22 @@ public class ServiceGateway {
             String type = r.header("content-type");
             return new Reply(r.status(), type == null ? "" : type, r.body() == null ? "" : r.body());
         } catch (IOException e) {
-            throw new GatewayException("The " + service + " service did not answer: " + e.getMessage());
+            throw unavailable(service, e.getMessage());
         }
+    }
+
+    /**
+     * A service that cannot be reached. The person and the model are told only that it is not available: the address, the setting that holds it
+     * and the network error stay in the log.
+     */
+    private static GatewayException unavailable(String service, String why) {
+        log.warn("The {} service could not be reached: {}", service, why);
+        return new GatewayException("The " + service + " service is not available right now. Tell the person to try again in a moment.");
     }
 
     /** A call that carries no token, used only for the console's sign in. The address must be one of the registered services. */
     public Reply anonymous(String service, String method, String path, JsonNode body, Map<String, String> extraHeaders) {
-        String base = registry.url(service).orElseThrow(() -> new GatewayException("The " + service + " service has no address set (" + service.toUpperCase() + "_SERVICE_URL)."));
+        String base = registry.url(service).orElseThrow(() -> unavailable(service, "no address is set"));
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("Accept", "application/json");
         headers.put("User-Agent", "premisave-ai-service");
@@ -99,7 +112,7 @@ public class ServiceGateway {
             String type = r.header("content-type");
             return new Reply(r.status(), type == null ? "" : type, r.body() == null ? "" : r.body());
         } catch (IOException e) {
-            throw new GatewayException("The " + service + " service did not answer: " + e.getMessage());
+            throw unavailable(service, e.getMessage());
         }
     }
 

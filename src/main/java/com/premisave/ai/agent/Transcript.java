@@ -7,6 +7,7 @@ import com.premisave.ai.model.ChatMessage;
 import com.premisave.ai.model.Mention;
 import com.premisave.ai.model.Report;
 import com.premisave.ai.model.ToolCallRecord;
+import com.premisave.ai.security.ToolOutputGuard;
 import com.premisave.ai.util.Js;
 import com.premisave.ai.util.Text;
 
@@ -72,7 +73,7 @@ final class Transcript {
                     calls.add(new Llm.ToolCall(rec.id, rec.name, input != null && input.isObject() ? input : Js.object()));
                     boolean failed = ToolCallRecord.ERROR.equals(rec.status) || ToolCallRecord.DENIED.equals(rec.status);
                     boolean unfinished = ToolCallRecord.PENDING.equals(rec.status) || ToolCallRecord.APPROVED.equals(rec.status) || ToolCallRecord.RUNNING.equals(rec.status);
-                    String output = unfinished ? "{\"error\":\"This call did not finish.\"}" : (Text.blank(rec.output) ? "(no output)" : rec.output);
+                    String output = unfinished ? "{\"error\":\"This call did not finish.\"}" : (Text.blank(rec.output) ? "(no output)" : ToolOutputGuard.clean(rec.output));
                     results.add(new Llm.ToolResult(rec.id, rec.name, output, failed || unfinished));
                 }
                 out.add(Llm.Message.assistant(Text.orEmpty(m.content), calls, m.reasoning));
@@ -107,7 +108,7 @@ final class Transcript {
                     text.append("\n\n[Attached picture ").append(ref.name).append(images ? "" : " (not shown again)").append("]");
                 }
             } else {
-                text.append("\n\n[Attached file: ").append(ref.name).append("]\n").append(Text.clip(Text.orEmpty(a.get().text), MAX_FILE_CHARS)).append("\n[End of file]");
+                text.append("\n\n[Attached file: ").append(ref.name).append("]\n").append(ToolOutputGuard.wrapData(Text.clip(Text.orEmpty(a.get().text), MAX_FILE_CHARS))).append("\n[End of file]");
             }
         }
         if (!m.mentions.isEmpty()) {
@@ -121,7 +122,7 @@ final class Transcript {
                         Optional<Report> r = reports.apply(Text.orEmpty(t.id));
                         if (r.isPresent()) {
                             ctx.append("- @").append(r.get().title).append(" (report, ").append(r.get().format).append("):\n")
-                                    .append(Text.clip(r.get().content, MAX_REPORT_CHARS)).append('\n');
+                                    .append(ToolOutputGuard.wrapData(Text.clip(r.get().content, MAX_REPORT_CHARS))).append('\n');
                         }
                     }
                     default -> {

@@ -7,24 +7,23 @@ import com.premisave.ai.model.Conversation;
 import com.premisave.ai.model.Mention;
 import com.premisave.ai.model.Report;
 import com.premisave.ai.model.ToolCallRecord;
-import com.premisave.ai.util.Js;
-import com.premisave.ai.util.Text;
+import com.premisave.ai.security.Disclosure;
+import com.premisave.ai.security.Redactor;
+import com.premisave.ai.tools.Presenter;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
-/** What the app is shown: plain maps, with secrets hidden and long outputs cut. */
+/**
+ * What the app is shown: plain maps. People see their own words and answers, and for each action a plain title, its kind, its facts while it
+ * waits for a yes, and how it went. They never see which model answered, how many tokens it used, the endpoints that were called, or the JSON
+ * that was sent and received. Administrators have the audit log and the admin screens for that.
+ */
 public final class Views {
-
-    static final int OUTPUT_VIEW_CHARS = 8000;
-    private static final Pattern SECRET_KEY = Pattern.compile("(password|passwd|secret|token|api[-_]?key|authorization|private[-_]?key)|^(pin|otp|cvv|cvc)$", Pattern.CASE_INSENSITIVE);
 
     private Views() {
     }
@@ -37,11 +36,9 @@ public final class Views {
         m.put("archived", c.archived);
         m.put("preview", c.preview);
         m.put("runState", c.runState);
-        m.put("runError", c.runError);
+        m.put("runError", Disclosure.shown(c.runError));
         m.put("running", Conversation.RUNNING.equals(c.runState));
         m.put("waitingApproval", Conversation.WAITING.equals(c.runState));
-        m.put("lastProvider", c.lastProvider);
-        m.put("lastModel", c.lastModel);
         m.put("createdAt", str(c.createdAt));
         m.put("updatedAt", str(c.updatedAt));
         return m;
@@ -54,7 +51,7 @@ public final class Views {
         m.put("seq", c.seq);
         m.put("turnId", c.turnId);
         m.put("role", c.role);
-        m.put("content", c.content);
+        m.put("content", "assistant".equals(c.role) ? Disclosure.scrub(c.content) : c.content);
         List<Map<String, Object>> calls = new ArrayList<>();
         for (ToolCallRecord r : c.toolCalls) {
             calls.add(toolCall(r));
@@ -81,40 +78,42 @@ public final class Views {
             tags.add(f);
         }
         m.put("mentions", tags);
-        m.put("provider", c.provider);
-        m.put("model", c.model);
-        m.put("inputTokens", c.inputTokens);
-        m.put("outputTokens", c.outputTokens);
         m.put("feedback", c.feedback);
         m.put("status", c.status);
-        m.put("error", c.error);
+        m.put("error", Disclosure.shown(c.error));
         m.put("createdAt", str(c.createdAt));
         m.put("updatedAt", str(c.updatedAt));
         m.put("editedAt", str(c.editedAt));
         return m;
     }
 
+    /** One action of the agent, in plain words. The record's input and output stay on the server. */
     public static Map<String, Object> toolCall(ToolCallRecord r) {
+        Presenter.View fallback = r.title == null || r.kind == null ? Presenter.fallback(r.name, r.risk) : null;
+        boolean pending = ToolCallRecord.PENDING.equals(r.status);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", r.id);
-        m.put("name", r.name);
-        m.put("status", r.status);
+        m.put("kind", r.kind != null ? r.kind : fallback.kind());
+        m.put("title", r.title != null ? r.title : fallback.title());
+        m.put("status", Presenter.status(r));
         m.put("risk", r.risk);
-        m.put("summary", r.summary);
-        m.put("needsApproval", ToolCallRecord.PENDING.equals(r.status));
-        m.put("approvedBy", r.approvedBy);
-        m.put("durationMs", r.durationMs);
-        m.put("input", redact(Js.parseOrNull(r.input)));
-        String out = r.output == null ? "" : r.output;
-        boolean cut = out.length() > OUTPUT_VIEW_CHARS;
-        JsonNode parsed = cut ? null : Js.parseOrNull(out);
-        if (parsed != null) {
-            m.put("output", redact(parsed));
-        } else {
-            m.put("output", cut ? out.substring(0, OUTPUT_VIEW_CHARS) : out);
+        m.put("needsApproval", pending);
+        List<Map<String, Object>> facts = new ArrayList<>();
+        if (pending && r.details != null) {
+            for (ToolCallRecord.Detail d : r.details) {
+                Map<String, Object> f = new LinkedHashMap<>();
+                f.put("label", d.label);
+                f.put("value", d.value);
+                facts.add(f);
+            }
         }
-        m.put("outputCut", cut);
-        m.put("startedAt", str(r.startedAt));
+        m.put("details", facts);
+        m.put("result", Presenter.result(r));
+        m.put("auto", "auto".equals(r.approvedBy));
+        Map<String, Object> report = Presenter.report(r);
+        if (report != null) {
+            m.put("report", report);
+        }
         return m;
     }
 
@@ -146,8 +145,8 @@ public final class Views {
         m.put("status", a.status);
         m.put("ok", a.ok);
         m.put("approvedBy", a.approvedBy);
-        m.put("summary", a.summary);
-        m.put("error", a.error);
+        m.put("summary", Redactor.text(a.summary));
+        m.put("error", Redactor.text(a.error));
         m.put("durationMs", a.durationMs);
         m.put("createdAt", str(a.createdAt));
         return m;
@@ -155,28 +154,7 @@ public final class Views {
 
     /** A copy with the value of anything that looks like a password, token or key hidden. */
     public static JsonNode redact(JsonNode n) {
-        if (n == null) {
-            return null;
-        }
-        if (n.isObject()) {
-            ObjectNode out = Js.object();
-            for (Map.Entry<String, JsonNode> e : n.properties()) {
-                if (SECRET_KEY.matcher(e.getKey()).find() && !e.getValue().isContainer() && !Text.blank(Js.str(e.getValue()))) {
-                    out.put(e.getKey(), "••••");
-                } else {
-                    out.set(e.getKey(), redact(e.getValue()));
-                }
-            }
-            return out;
-        }
-        if (n.isArray()) {
-            ArrayNode out = Js.array();
-            for (JsonNode x : n) {
-                out.add(redact(x));
-            }
-            return out;
-        }
-        return n;
+        return Redactor.json(n);
     }
 
     private static String str(java.time.Instant t) {

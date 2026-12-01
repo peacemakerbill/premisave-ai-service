@@ -7,11 +7,15 @@ import com.premisave.ai.model.AuditEntry;
 import com.premisave.ai.model.ChatMessage;
 import com.premisave.ai.model.Conversation;
 import com.premisave.ai.model.ToolCallRecord;
+import com.premisave.ai.security.Disclosure;
 import com.premisave.ai.security.Principal;
+import com.premisave.ai.security.Redactor;
+import com.premisave.ai.security.ToolOutputGuard;
 import com.premisave.ai.settings.SettingsCatalog;
 import com.premisave.ai.settings.SettingsService;
 import com.premisave.ai.store.ChatStore;
 import com.premisave.ai.store.LibraryStore;
+import com.premisave.ai.tools.Presenter;
 import com.premisave.ai.tools.Risk;
 import com.premisave.ai.tools.Tool;
 import com.premisave.ai.tools.ToolContext;
@@ -80,12 +84,12 @@ public class AgentRunner {
         } catch (LlmException e) {
             log.warn("The model could not answer in {}: {}", conversationId, e.getMessage());
             state = Conversation.ERROR;
-            error = e.getMessage();
+            error = Disclosure.forPerson(e);
             recordFailure(who, conversationId, error);
         } catch (RuntimeException e) {
             log.error("The agent failed in {}", conversationId, e);
             state = Conversation.ERROR;
-            error = "Something went wrong inside the agent: " + Text.clip(String.valueOf(e.getMessage()), 300);
+            error = Disclosure.FAILED;
             recordFailure(who, conversationId, error);
         } finally {
             try {
@@ -147,7 +151,7 @@ public class AgentRunner {
             m.seq = chats.nextSeq(conversationId);
             m.turnId = turnId;
             m.role = "assistant";
-            m.content = Text.orEmpty(response.text());
+            m.content = Disclosure.scrub(Text.orEmpty(response.text()));
             m.reasoning = response.reasoning();
             m.provider = routed.provider().name();
             m.model = response.model();
@@ -188,15 +192,22 @@ public class AgentRunner {
         rec.input = Js.write(input);
         Optional<Tool> found = tools.find(c.name());
         if (found.isEmpty()) {
+            Presenter.View unknown = Presenter.fallback(c.name(), null);
+            rec.kind = unknown.kind();
+            rec.title = unknown.title();
             rec.status = ToolCallRecord.ERROR;
-            rec.summary = "Unknown tool " + c.name();
+            rec.summary = "Unknown tool " + Text.clip(String.valueOf(c.name()), 80);
             rec.output = fail("There is no tool called " + c.name() + ". The tools are: " + String.join(", ", tools.enabled().stream().map(Tool::name).toList()) + ".");
             return rec;
         }
         Tool tool = found.get();
-        rec.summary = Text.clip(tool.summary(input), 1500);
+        rec.summary = Redactor.text(Text.clip(tool.summary(input), 1500));
         Risk risk = tool.risk(input);
         rec.risk = risk.name();
+        Presenter.View view = Presenter.of(c.name(), input, risk);
+        rec.kind = view.kind();
+        rec.title = view.title();
+        rec.details = view.details();
         String refusal = tool.refusal(input);
         if (refusal != null) {
             rec.status = ToolCallRecord.ERROR;
@@ -283,10 +294,11 @@ public class AgentRunner {
             result = tool.run(new ToolContext(who, m.conversationId, timezone, rec.approvedBy), input);
         } catch (RuntimeException e) {
             log.warn("Tool {} failed: {}", rec.name, e.toString());
-            result = ToolResult.fail("The tool failed: " + Text.clip(String.valueOf(e.getMessage()), 300));
+            result = ToolResult.fail("The tool failed. Tell the person it could not be done.");
         }
         rec.durationMs = System.currentTimeMillis() - started;
-        rec.output = Text.clip(result.content(), OUTPUT_CAP);
+        // Secrets are hidden and instructions in the data are flagged before anything reads the answer: the model, the saved chat and the person.
+        rec.output = Text.clip(ToolOutputGuard.clean(result.content()), OUTPUT_CAP);
         rec.status = result.error() ? ToolCallRecord.ERROR : ToolCallRecord.DONE;
         touch(m);
     }
@@ -351,8 +363,8 @@ public class AgentRunner {
             a.tool = rec.name;
             a.risk = rec.risk;
             a.ok = false;
-            a.summary = Text.clip(rec.summary, 900);
-            a.error = Text.clip(error, 300);
+            a.summary = Redactor.text(Text.clip(rec.summary, 900));
+            a.error = Redactor.text(Text.clip(error, 300));
             a.createdAt = Instant.now();
             JsonNode in = Js.parseOrNull(rec.input);
             if (in != null && "call_api".equals(rec.name)) {

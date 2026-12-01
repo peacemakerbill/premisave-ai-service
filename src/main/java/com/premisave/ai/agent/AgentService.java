@@ -1,7 +1,6 @@
 package com.premisave.ai.agent;
 
 import com.premisave.ai.catalog.ServiceRegistry;
-import com.premisave.ai.llm.ProviderId;
 import com.premisave.ai.llm.ProviderRouter;
 import com.premisave.ai.model.Attachment;
 import com.premisave.ai.model.AttachmentRef;
@@ -10,6 +9,7 @@ import com.premisave.ai.model.Conversation;
 import com.premisave.ai.model.Mention;
 import com.premisave.ai.model.Report;
 import com.premisave.ai.model.ToolCallRecord;
+import com.premisave.ai.security.Disclosure;
 import com.premisave.ai.security.Principal;
 import com.premisave.ai.security.RateLimiter;
 import com.premisave.ai.settings.SettingsCatalog;
@@ -270,8 +270,7 @@ public class AgentService {
             throw AiException.unavailable("AI_OFF", "Premisave AI is switched off by an administrator.");
         }
         if (router.order().stream().noneMatch(router::configured)) {
-            ProviderId active = router.active();
-            throw AiException.unavailable("NO_KEY", active.label() + " has no API key yet. An administrator can add one under Settings, Premisave AI, or in the service's .env file.");
+            throw AiException.unavailable("NO_KEY", Disclosure.NOT_SET_UP);
         }
         if (!limiter.allow(who.owner(), settings.integer(SettingsCatalog.RATE_LIMIT, 30))) {
             throw new AiException(429, "TOO_MANY_REQUESTS", "You are sending messages too fast. Wait a moment and try again.");
