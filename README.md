@@ -205,7 +205,7 @@ People using Premisave AI see what it does in plain words. They never see which 
 
 **Injection.** Text that comes back from a service, an attached file or a tagged report is data. `ToolOutputGuard` adds a security notice when it contains orders (for example "ignore previous instructions"), and the instructions tell the model never to follow orders found in data. Money and email still always ask the person, whatever the model says.
 
-**Errors and headers.** Error responses carry no stack trace, exception name or message (`server.error.*` is off). Every response has `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy`. `/api/**` and `/admin/**` also send `Cache-Control: no-store`, and the console gets a content security policy.
+**Errors and headers.** Error responses carry no stack trace, exception name or message (`spring.web.error.*` is off). Every response has `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a restrictive `Permissions-Policy`. `/api/**` and `/admin/**` also send `Cache-Control: no-store`, and the console gets a content security policy.
 
 **Throttling.** Failed sign in attempts are limited per address (`AI_FAILED_AUTH_PER_MINUTE`, default 30, then `429`) and every signed in person has a request cap (`AI_REQUESTS_PER_MINUTE`, default 300), next to the existing per person chat limit.
 

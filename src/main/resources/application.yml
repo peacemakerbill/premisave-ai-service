@@ -8,14 +8,6 @@ server:
       forwarded:
         strategy: framework
   shutdown: graceful
-  # Errors never carry a message, a stack trace or the name of the class that failed.
-  error:
-    include-message: never
-    include-binding-errors: never
-    include-stacktrace: never
-    include-exception: false
-    whitelabel:
-      enabled: false
 
 spring:
   application:
@@ -46,6 +38,16 @@ spring:
       enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 30s
+  web:
+    # Errors never carry a message, a stack trace or the name of the class that failed.
+    # Spring Boot 4 reads these under spring.web.error. A key under server.error is ignored without any warning.
+    error:
+      include-message: never
+      include-binding-errors: never
+      include-stacktrace: never
+      include-exception: false
+      whitelabel:
+        enabled: false
 
 management:
   endpoints:
