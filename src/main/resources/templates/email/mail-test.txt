@@ -1,0 +1,9 @@
+Premisave AI can send email
+
+Hi {{name}},
+
+This is a test message from the Premisave AI settings. It reached you, so the mail server login works and the agent can send email once you approve it.
+
+{{detailsText}}
+
+Nothing else was done. You can delete this message.

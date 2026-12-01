@@ -1,0 +1,9 @@
+{{title}}
+
+Hi {{name}},
+
+{{intro}}
+
+{{detailsText}}
+
+Was this not you? Change your password now and write to {{supportEmail}}. Premisave AI only acts after you approve.

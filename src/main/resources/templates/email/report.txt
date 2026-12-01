@@ -1,0 +1,17 @@
+REPORT from {{senderName}}, sent with Premisave AI
+
+{{subject}}
+
+{{messageText}}
+{{#attachmentsText}}
+
+{{attachmentsText}}
+{{/attachmentsText}}
+{{#detailsText}}
+
+{{detailsText}}
+{{/detailsText}}
+{{#replyTo}}
+
+Reply to this email and your answer goes straight to {{replyTo}}.
+{{/replyTo}}

@@ -34,6 +34,7 @@
 - [Safety](#safety)
 - [Privacy and security](#privacy-and-security)
 - [The console](#the-console)
+- [Emails](#emails)
 - [Tags with @](#tags-with-)
 - [Where it sits](#where-it-sits)
 - [Connected to the Flutter app](#connected-to-the-flutter-app)
@@ -72,7 +73,7 @@ An administrator picks the model: **Claude**, **DeepSeek** or **OpenAI (ChatGPT)
 - Answers questions from live data: "who owes rent this month", "what is my wallet balance", "which listings are still in draft"
 - Changes things after you approve: create a unit, answer an interest, move a booking, send money from your wallet
 - Writes **reports** (CSV, HTML, Markdown, JSON or text) you can view in the chat and download
-- Sends **email** from the Premisave mail account, always after you approve the recipients, the subject and the text
+- Sends **email** from the Premisave mail account in a branded template, with your reports attached if you like, always after you approve the recipients, the subject and the text
 - Knows the date: it asks the clock for "last month" or "this week" instead of guessing
 
 **Knows every service**
@@ -223,7 +224,7 @@ The service serves its own console at `/console`. It needs no build step.
 | Chat, tag with `@`, attach files, use `/` commands | the main screen |
 | Approve or decline a call | the card under the message |
 | See the reports the agent wrote, view them, download them | Reports |
-| See which services it can reach and which are up | Services |
+| See which services it can reach and which are up | Services (administrators only) |
 | Choose the model, add keys, test, set the rules, read the audit trail | Admin (administrators only) |
 
 Slash commands: `/new`, `/stop`, `/retry`, `/services`, `/reports`, `/help`.
@@ -231,6 +232,27 @@ Slash commands: `/new`, `/stop`, `/retry`, `/services`, `/reports`, `/help`.
 Signing in with a developer account lets the agent reach the developer service. Signing in with a Premisave account and adding a developer token as well lets it reach both, and the console sends the second one in the `X-Developer-Token` header. The password is sent to the auth service (or the developer service) and never stored; only the token is kept, in the browser's session storage, or in local storage if "keep me signed in" is ticked.
 
 The console is plain HTML, CSS and JavaScript with a strict content security policy (no inline script, no outside script). Markdown from the model is escaped first, so nothing the model writes can run in the page.
+
+<br/>
+
+## Emails
+
+Every email Premisave AI sends uses one branded layout, in the same indigo and amber as the auth service's emails, with a dark mode, a phone layout and a plain text version of every message. The templates are in `src/main/resources/templates/email`: `layout.html` and `layout.txt` are the frame, and each email has a `.html` and a `.txt` body beside them.
+
+| Email | When it is sent | Template |
+|---|---|---|
+| **Agent email** | The agent sends an email for a person, after they approve it | `message` |
+| **Report email** | The same, with one to three of the person's reports attached as files | `report` |
+| **Action receipt** | The agent moved money, deleted something or changed data for the person, and receipts are switched on | `receipt` |
+| **Test email** | An administrator presses *Send test email* in Admin, Tools and safety | `mail-test` |
+
+An agent email shows who it is from (the person's name, taken from their address, and a round initial), the subject as the headline, the message, any attached files as cards (type, name, size), and a line saying that a reply goes straight to the person. The footer says that the person used Premisave AI to write the message and approved it first, so a reader can tell what they are looking at. Every email carries a short preview line and the support address.
+
+**What the model writes is never trusted as markup.** Plain text is escaped, split into paragraphs and given links for `http` and `https` addresses. When the agent sends HTML, `HtmlClean` keeps only paragraphs, headings, bold, italic, lists, quotes, tables, code and links. Scripts, styles, images, forms, frames, event handlers and any link that is not `http`, `https` or `mailto` are removed, and open tags are closed. A subject cannot carry a line break, so it cannot add a header. The agent can attach only the signed in person's own reports, three at most and 5 MB together.
+
+**Receipts** are off by default (`AI_EMAIL_RECEIPTS=false`, or the *Email receipts* switch in Admin). When on, a person gets an email after a money, delete or change call has worked and been approved. It lists the plain facts shown on the approval card (for example the amount and the recipient) and when and by whom it was approved, never an endpoint, a request or a service answer. It goes only to the signed in person's own address, and a receipt that cannot be sent never disturbs the chat.
+
+To change the look, edit `layout.html`. The syntax is the auth service's: `{{name}}` is escaped, `{{{name}}}` is inserted as it is (only for fragments built in code) and `{{#name}}...{{/name}}` shows a block only when the value is not empty. Set `AI_SUPPORT_EMAIL` to change the address in the footer; it defaults to the mail login.
 
 <br/>
 
@@ -337,6 +359,7 @@ A chat has a `runState`: `IDLE`, `RUNNING`, `WAITING_APPROVAL` or `ERROR`. A too
 | `DELETE` | `/admin/ai/settings/{key}` | Reset to `.env` |
 | `POST` | `/admin/ai/test` | Try a provider `{ provider, apiKey?, model? }` with a one word question |
 | `POST` | `/admin/ai/models` | List the models a key can use `{ provider, apiKey? }` |
+| `POST` | `/admin/ai/email/test` | Send the test email `{ to? }` (the administrator's own address when empty) |
 | `GET` | `/admin/ai/audit?userId=&limit=` | The audit trail |
 | `GET` | `/admin/ai/stats` | Counts |
 | `POST` | `/admin/ai/catalog/reload` | Read the catalogue files again |
@@ -412,6 +435,8 @@ Names are capitals with no `SPRING_` prefix. The full annotated list is in [`.en
 | `AI_ALLOW_MONEY` | `true` | `false` refuses every money call |
 | `AI_TOOL_CALL_API`, `AI_TOOL_SEND_EMAIL`, `AI_TOOL_REPORTS` | `true` | Switch a tool off |
 | `AI_EMAIL_ALLOWED_DOMAINS` | empty | Comma separated. Empty allows any |
+| `AI_EMAIL_RECEIPTS` | `false` | Email people a record after the agent moves money, deletes or changes something for them |
+| `AI_SUPPORT_EMAIL` | the mail login | The address in the footer of every email |
 | `AI_BLOCKED_PATHS` | built in list | Replaces the list |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Gmail, `587`, empty | The `send_email` tool. Gmail needs an App Password. The password may be quoted or plain, and `GMAIL_USERNAME` and `GMAIL_PASSWORD` from the auth service work as well |
 | `AI_CATALOG_DIR` | empty | A folder of newer endpoint files |
@@ -436,7 +461,7 @@ Then rebuild, or write to another folder, set `AI_CATALOG_DIR` to it and press t
 ./mvnw test
 ```
 
-The tests use JUnit 5 with no mocking library. They cover the risk and block rules, request and path hardening, the catalogue search, token checks, the settings precedence and encryption, the Anthropic and OpenAI wire formats, provider fallback, the agent loop (approval, decline, stop, resume after a restart, the step limit, a failing tool), the history window, the secret redaction, the privacy checks (no model name, endpoint or JSON ever reaches a person) and the tools.
+The tests use JUnit 5 with no mocking library. They cover the risk and block rules, request and path hardening, the catalogue search, token checks, the settings precedence and encryption, the Anthropic and OpenAI wire formats, provider fallback, the agent loop (approval, decline, stop, resume after a restart, the step limit, a failing tool), the history window, the secret redaction, the privacy checks (no model name, endpoint or JSON ever reaches a person), the email templates and the HTML cleaner (scripts, handlers and bad links never reach a recipient), the receipts and the tools.
 
 <br/>
 
@@ -449,6 +474,7 @@ premisave-ai-service/
     catalog/     the endpoint catalogue and its search
     config/      clock, executor, CORS, the console redirect
     llm/         Anthropic and OpenAI style clients, the router, retries
+    mail/        email templates, the HTML cleaner, the composer, receipts
     model/       conversations, messages, tool calls, reports, audit
     security/    token checks, the current person, rate limits
     settings/    admin settings, encryption, the precedence rules
@@ -460,6 +486,7 @@ premisave-ai-service/
     application.yml
     catalog/     913 endpoints, one JSON file per service
     static/console/   the browser console
+    templates/email/  the email layout and bodies, HTML and plain text
   src/test/java/ the tests
   tool/          scan_services.py and the README picture generator
   docs/assets/   the pictures in this file

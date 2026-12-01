@@ -5,11 +5,15 @@ import com.premisave.ai.llm.Llm;
 import com.premisave.ai.llm.LlmException;
 import com.premisave.ai.llm.ProviderId;
 import com.premisave.ai.llm.ProviderRouter;
+import com.premisave.ai.mail.EmailComposer;
+import com.premisave.ai.mail.EmailTemplates;
 import com.premisave.ai.model.AuditEntry;
 import com.premisave.ai.security.CurrentUser;
+import com.premisave.ai.security.Redactor;
 import com.premisave.ai.settings.SettingsService;
 import com.premisave.ai.store.ChatStore;
 import com.premisave.ai.store.LibraryStore;
+import com.premisave.ai.tools.Mailer;
 import com.premisave.ai.util.AiException;
 import com.premisave.ai.util.ApiResponse;
 import com.premisave.ai.util.Text;
@@ -45,13 +49,21 @@ public class AdminController {
     public record Probe(String provider, String apiKey, String model) {
     }
 
+    /** [to] is optional: the administrator's own address is used when it is empty. */
+    public record MailProbe(String to) {
+    }
+
     private final SettingsService settings;
     private final ProviderRouter router;
     private final ChatStore chats;
     private final LibraryStore library;
     private final ApiCatalog catalog;
+    private final Mailer mailer;
+    private final EmailComposer composer;
 
-    public AdminController(SettingsService settings, ProviderRouter router, ChatStore chats, LibraryStore library, ApiCatalog catalog) {
+    public AdminController(SettingsService settings, ProviderRouter router, ChatStore chats, LibraryStore library, ApiCatalog catalog, Mailer mailer, EmailComposer composer) {
+        this.mailer = mailer;
+        this.composer = composer;
         this.settings = settings;
         this.router = router;
         this.chats = chats;
@@ -73,6 +85,31 @@ public class AdminController {
     @DeleteMapping("/settings/{key}")
     public ApiResponse<Map<String, Object>> reset(HttpServletRequest request, @PathVariable String key) {
         return ApiResponse.ok("Reset", settings.reset(key, CurrentUser.of(request).label()));
+    }
+
+    /** Sends the test email, so a wrong mail login shows here and not in the middle of a chat. */
+    @PostMapping("/email/test")
+    public ApiResponse<Map<String, Object>> testEmail(HttpServletRequest request, @RequestBody(required = false) MailProbe body) {
+        String to = body == null || Text.blank(body.to()) ? CurrentUser.of(request).email() : body.to().trim();
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (!mailer.configured()) {
+            out.put("ok", false);
+            out.put("error", "No mail login is set. Add MAIL_USERNAME and MAIL_PASSWORD.");
+            return ApiResponse.ok("Tested", out);
+        }
+        if (Text.blank(to) || !to.matches("^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            throw AiException.badRequest("Give an email address to send the test to.");
+        }
+        out.put("to", to);
+        try {
+            EmailTemplates.Rendered email = composer.test(to, mailer.from());
+            mailer.send(new Mailer.Mail(null, List.of(to), "Premisave AI test email", email.html(), email.text(), List.of()));
+            out.put("ok", true);
+        } catch (Exception e) {
+            out.put("ok", false);
+            out.put("error", Redactor.text(Text.clip(String.valueOf(e.getMessage()), 300)));
+        }
+        return ApiResponse.ok("Tested", out);
     }
 
     @PostMapping("/test")

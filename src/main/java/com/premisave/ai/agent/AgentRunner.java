@@ -3,6 +3,7 @@ package com.premisave.ai.agent;
 import com.premisave.ai.llm.Llm;
 import com.premisave.ai.llm.LlmException;
 import com.premisave.ai.llm.ProviderRouter;
+import com.premisave.ai.mail.ActionReceipts;
 import com.premisave.ai.model.AuditEntry;
 import com.premisave.ai.model.ChatMessage;
 import com.premisave.ai.model.Conversation;
@@ -62,9 +63,11 @@ public class AgentRunner {
     private final ToolPolicy policy;
     private final PromptBuilder prompts;
     private final SettingsService settings;
+    private final ActionReceipts receipts;
 
     public AgentRunner(ChatStore chats, LibraryStore library, ProviderRouter router, ToolRegistry tools, ToolPolicy policy,
-                       PromptBuilder prompts, SettingsService settings) {
+                       PromptBuilder prompts, SettingsService settings, ActionReceipts receipts) {
+        this.receipts = receipts;
         this.chats = chats;
         this.library = library;
         this.router = router;
@@ -301,6 +304,7 @@ public class AgentRunner {
         rec.output = Text.clip(ToolOutputGuard.clean(result.content()), OUTPUT_CAP);
         rec.status = result.error() ? ToolCallRecord.ERROR : ToolCallRecord.DONE;
         touch(m);
+        receipts.afterRun(who, rec, timezone);
     }
 
     /** Marks every call that waits for the person as declined. */

@@ -1,6 +1,10 @@
 package com.premisave.ai.tools;
 
+import com.premisave.ai.mail.Attachment;
+import com.premisave.ai.mail.EmailComposer;
+import com.premisave.ai.mail.EmailTemplates;
 import com.premisave.ai.model.AuditEntry;
+import com.premisave.ai.model.Report;
 import com.premisave.ai.settings.SettingsCatalog;
 import com.premisave.ai.settings.SettingsService;
 import com.premisave.ai.store.LibraryStore;
@@ -29,9 +33,14 @@ public class SendEmailTool implements Tool {
 
     private final Mailer mailer;
     private final SettingsService settings;
-    private final LibraryStore library;
+    static final int MAX_REPORTS = 3;
+    static final int MAX_ATTACHED_BYTES = 5 * 1024 * 1024;
 
-    public SendEmailTool(Mailer mailer, SettingsService settings, LibraryStore library) {
+    private final LibraryStore library;
+    private final EmailComposer composer;
+
+    public SendEmailTool(Mailer mailer, SettingsService settings, LibraryStore library, EmailComposer composer) {
+        this.composer = composer;
         this.mailer = mailer;
         this.settings = settings;
         this.library = library;
@@ -45,7 +54,10 @@ public class SendEmailTool implements Tool {
     @Override
     public String description() {
         return "Send an email to one or more people. The person always approves it first and sees the recipients, subject and text. Replies go to the "
-                + "person's own address. Write the email as the person would, and never promise anything on their behalf that they did not ask for.";
+                + "person's own address. Write the email as the person would, and never promise anything on their behalf that they did not ask for. "
+                + "Write only the message itself: Premisave puts it in its own branded email with the sender's name, a note that it was sent with Premisave AI "
+                + "and a reply line, so do not add a footer, a banner or a signature block of your own. To send a report you wrote, pass its id in report_ids and it "
+                + "travels with the email as a file.";
     }
 
     @Override
@@ -54,7 +66,8 @@ public class SendEmailTool implements Tool {
                 .string("to", "Recipient addresses, separated by commas. At most " + MAX_RECIPIENTS + ".", true)
                 .string("subject", "The subject line.", true)
                 .string("body", "The text of the email.", true)
-                .bool("html", "True when body is HTML. Default false (plain text).", false)
+                .bool("html", "True when body is HTML. Default false (plain text). Only simple formatting is kept: paragraphs, bold, italic, lists, links, headings and tables.", false)
+                .string("report_ids", "Ids of the person's own reports to attach, separated by commas. At most " + MAX_REPORTS + ".", false)
                 .build();
     }
 
@@ -70,7 +83,8 @@ public class SendEmailTool implements Tool {
 
     @Override
     public String summary(JsonNode input) {
-        return "Email to " + Js.str(input, "to") + ", subject \"" + Text.clip(Js.str(input, "subject"), 120) + "\"\n" + Text.clip(Js.str(input, "body"), 900);
+        return "Email to " + Js.str(input, "to") + ", subject \"" + Text.clip(Js.str(input, "subject"), 120) + "\"\n" + Text.clip(Js.str(input, "body"), 900)
+                + (Text.list(Js.str(input, "report_ids")).isEmpty() ? "" : "\nWith " + Text.list(Js.str(input, "report_ids")).size() + " report(s) attached");
     }
 
     @Override
@@ -98,6 +112,9 @@ public class SendEmailTool implements Tool {
         if (Js.str(input, "body").isBlank()) {
             return "body is required.";
         }
+        if (Text.list(Js.str(input, "report_ids")).size() > MAX_REPORTS) {
+            return "At most " + MAX_REPORTS + " reports can be attached.";
+        }
         if (Js.str(input, "subject").length() > 300 || Js.str(input, "body").length() > 50_000) {
             return "The email is too long.";
         }
@@ -123,10 +140,13 @@ public class SendEmailTool implements Tool {
             return ToolResult.fail("Email is not set up on this server (MAIL_USERNAME and MAIL_PASSWORD).");
         }
         boolean html = Js.bool(input, "html", false);
-        String who = ctx.principal().label();
-        String footer = html
-                ? "<p style=\"color:#6b7280;font-size:12px\">Sent with Premisave AI for " + escape(who) + ".</p>"
-                : "\n\nSent with Premisave AI for " + who + ".";
+        // One line only: a line break in a subject could add a header to the email.
+        String subject = Js.str(input, "subject").replaceAll("[\\p{Cntrl}]+", " ").strip();
+        List<Attachment> files = new ArrayList<>();
+        String missing = attach(ctx, Text.list(Js.str(input, "report_ids")), files);
+        if (missing != null) {
+            return ToolResult.fail(missing);
+        }
         AuditEntry audit = new AuditEntry();
         audit.id = Ids.uuid();
         audit.userId = ctx.principal().owner();
@@ -142,13 +162,15 @@ public class SendEmailTool implements Tool {
         audit.createdAt = Instant.now();
         long started = System.currentTimeMillis();
         try {
-            mailer.send(ctx.principal().email(), to, Js.str(input, "subject"), Js.str(input, "body") + footer, html);
+            EmailTemplates.Rendered email = composer.message(ctx.principal().email(), subject, Js.str(input, "body"), html, files);
+            mailer.send(new Mailer.Mail(ctx.principal().email(), to, subject, email.html(), email.text(), files));
             audit.ok = true;
             audit.status = 200;
-            return ToolResult.json(Map.of("sent", true, "to", to, "from", mailer.from()));
+            return ToolResult.json(Map.of("sent", true, "to", to, "from", mailer.from(), "attached", files.size()));
         } catch (Exception e) {
             audit.error = Text.clip(String.valueOf(e.getMessage()), 300);
-            return ToolResult.fail("The email could not be sent: " + Text.clip(String.valueOf(e.getMessage()), 200));
+            log.warn("The email could not be sent: {}", e.toString());
+            return ToolResult.fail("The email could not be sent. Tell the person the mail server did not accept it, and to try again later.");
         } finally {
             audit.durationMs = System.currentTimeMillis() - started;
             try {
@@ -159,7 +181,22 @@ public class SendEmailTool implements Tool {
         }
     }
 
-    private static String escape(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    /** Loads the person's own reports as files. Returns why one cannot be attached, or null. */
+    private String attach(ToolContext ctx, List<String> ids, List<Attachment> files) {
+        long total = 0;
+        for (String id : ids) {
+            Report r = library.report(id).filter(x -> ctx.principal().owner().equals(x.userId)).orElse(null);
+            if (r == null) {
+                return "There is no report with the id " + Text.clip(id, 60) + " among this person's reports.";
+            }
+            byte[] data = String.valueOf(r.content).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            total += data.length;
+            if (total > MAX_ATTACHED_BYTES) {
+                return "The reports are too large to send by email (the limit is 5 MB together).";
+            }
+            String name = Text.blank(r.filename) ? "report." + (Text.blank(r.format) ? "txt" : r.format) : r.filename;
+            files.add(new Attachment(name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_"), CreateReportTool.contentType(r.format), data));
+        }
+        return null;
     }
 }

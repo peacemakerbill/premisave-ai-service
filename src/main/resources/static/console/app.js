@@ -320,6 +320,8 @@
     $('who').appendChild(document.createElement('br'));
     $('who').appendChild(document.createTextNode((me.kind === 'DEVELOPER' ? 'Developer account' : 'Premisave account') + (me.role ? ' · ' + me.role : '') + (me.developerConnected && me.kind !== 'DEVELOPER' ? ' · developer connected' : '')));
     $('btn-admin').hidden = !me.admin;
+    // The service list, its addresses and its health are for administrators only.
+    $('btn-catalog').hidden = !me.admin;
     var st = $('starters');
     st.textContent = '';
     STARTERS.forEach(function (s) {
@@ -764,7 +766,7 @@
     if (cmd === 'new') newChat();
     else if (cmd === 'stop') stopRun();
     else if (cmd === 'retry') regenerate();
-    else if (cmd === 'services' && window.Console.openCatalog) window.Console.openCatalog();
+    else if (cmd === 'services' && window.Console.openCatalog) { if (S.status && S.status.me && S.status.me.admin) window.Console.openCatalog(); else toast('Only administrators can open that.', true); }
     else if (cmd === 'reports') openReports();
     else if (cmd === 'help') openHelp();
     else if (cmd === 'admin' && S.status && S.status.me && S.status.me.admin) window.Console.openAdmin();

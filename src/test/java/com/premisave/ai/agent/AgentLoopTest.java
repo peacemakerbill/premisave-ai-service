@@ -11,6 +11,7 @@ import com.premisave.ai.model.Report;
 import com.premisave.ai.model.ToolCallRecord;
 import com.premisave.ai.support.Fixture;
 import com.premisave.ai.support.InMemoryChatStore;
+import com.premisave.ai.tools.Mailer;
 import com.premisave.ai.tools.Risk;
 import com.premisave.ai.tools.Tool;
 import com.premisave.ai.tools.ToolContext;
@@ -635,5 +636,83 @@ class AgentLoopTest {
         send("hi");
         String system = f.llm.requests.get(0).system();
         assertTrue(system.contains("Privacy about how you work"), system);
+    }
+
+    // ---- email receipts ----
+
+    private void approveFirst(String id) {
+        ChatMessage m = withCalls(id);
+        f.agent.decide(f.alice, id, m.id, Map.of(m.toolCalls.get(0).id, true), TZ);
+    }
+
+    @Test
+    void receiptsAreOffByDefault() {
+        f.http.on("PUT", "wallet.test/wallet/freeze", 200, "{\"success\":true}");
+        f.llm.call("Freezing.", "call_api", FREEZE).say("Frozen.");
+        approveFirst(send("freeze my wallet").conversation().id);
+        assertTrue(f.mailer.sent.isEmpty());
+    }
+
+    @Test
+    void anApprovedChangeSendsTheSignedInPersonARecordWithoutTechnicalDetails() {
+        f.with("ai.email.receipts", "true");
+        f.http.on("PUT", "wallet.test/wallet/freeze", 200, "{\"success\":true}");
+        f.llm.call("Freezing.", "call_api", FREEZE).say("Frozen.");
+        approveFirst(send("freeze my wallet").conversation().id);
+        assertEquals(1, f.mailer.sent.size());
+        Mailer.Mail mail = f.mailer.sent.get(0);
+        assertEquals(List.of("alice@example.com"), mail.to());
+        assertEquals("Premisave AI made a change for you", mail.subject());
+        assertTrue(mail.html().contains("Make a change in your wallet") && mail.html().contains("Was this not you?"), mail.html());
+        assertTrue(mail.text().contains("Approved by: alice@example.com"), mail.text());
+        for (String leak : new String[] {"/wallet/freeze", "PUT", "tok-alice", "wallet.test"}) {
+            assertFalse(mail.html().contains(leak) || mail.text().contains(leak), leak + " in the receipt");
+        }
+    }
+
+    @Test
+    void anApprovedPaymentListsItsPlainFacts() {
+        f.with("ai.email.receipts", "true");
+        f.http.on("POST", "wallet.test/wallet/transfer", 200, "{\"success\":true}");
+        f.llm.call("Sending.", "call_api", PAY).say("Sent.");
+        approveFirst(send("pay ACC1 500").conversation().id);
+        Mailer.Mail mail = f.mailer.sent.get(0);
+        assertEquals("Premisave AI moved money for you", mail.subject());
+        assertTrue(mail.text().contains("Amount: 500") && mail.text().contains("Recipient account number: ACC1"), mail.text());
+        assertFalse(mail.text().contains("ref-1") || mail.html().contains("/wallet/transfer"), mail.text());
+    }
+
+    @Test
+    void readsDeclinedCallsAndFailedCallsSendNothing() {
+        f.with("ai.email.receipts", "true");
+        f.http.on("GET", "messenger.test/api/users/me", 200, "{}");
+        f.llm.call("", "call_api", ME).say("You are Alice.");
+        send("who am I");
+        f.llm.call("", "call_api", FREEZE).say("Left alone.");
+        String declined = send("freeze my wallet").conversation().id;
+        ChatMessage m = withCalls(declined);
+        f.agent.decide(f.alice, declined, m.id, Map.of(m.toolCalls.get(0).id, false), TZ);
+        f.http.on("PUT", "wallet.test/wallet/freeze", 403, "{\"message\":\"no\"}");
+        f.llm.call("", "call_api", FREEZE).say("That did not work.");
+        approveFirst(send("freeze it again").conversation().id);
+        assertTrue(f.mailer.sent.isEmpty(), "a refused call is not a receipt: " + f.mailer.sent.size());
+    }
+
+    @Test
+    void aReceiptThatCannotBeSentNeverBreaksTheChat() {
+        f.with("ai.email.receipts", "true");
+        f.mailer.failWith = new RuntimeException("smtp down");
+        f.http.on("PUT", "wallet.test/wallet/freeze", 200, "{\"success\":true}");
+        f.llm.call("Freezing.", "call_api", FREEZE).say("Frozen.");
+        String id = send("freeze my wallet").conversation().id;
+        approveFirst(id);
+        assertEquals(Conversation.IDLE, f.conversations.owned(f.alice, id).runState);
+        assertEquals("Frozen.", lastAssistant(id).content);
+        f.mailer.failWith = null;
+        f.mailer.configured = false;
+        f.http.on("PUT", "wallet.test/wallet/freeze", 200, "{\"success\":true}");
+        f.llm.call("Freezing.", "call_api", FREEZE).say("Frozen again.");
+        approveFirst(send("freeze again").conversation().id);
+        assertTrue(f.mailer.sent.isEmpty());
     }
 }

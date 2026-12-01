@@ -1,0 +1,10 @@
+PREMISAVE AI
+Ask once. It does the rounds.
+
+{{body}}
+
+{{#whyLine}}{{whyLine}}
+{{/whyLine}}Premisave never asks for your password, PIN or verification codes by email.
+Questions? Write to {{supportEmail}}
+
+(c) {{year}} Premisave. All rights reserved.

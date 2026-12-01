@@ -49,6 +49,10 @@ public final class Presenter {
                 add(d, "To", Js.str(input, "to"));
                 add(d, "Subject", Js.str(input, "subject"));
                 add(d, "Message", Text.clip(Js.str(input, "body"), 600));
+                int reports = Text.list(Js.str(input, "report_ids")).size();
+                if (reports > 0) {
+                    add(d, "Attached", reports == 1 ? "1 report" : reports + " reports");
+                }
                 return new View("email", "Send an email", d);
             }
             case "create_report" -> {

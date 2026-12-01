@@ -132,6 +132,10 @@ ai:
     reports: ${AI_TOOL_REPORTS:true}
   email:
     allowed-domains: ${AI_EMAIL_ALLOWED_DOMAINS:}
+    # An email record after the agent moves money, deletes something or changes data for a person. Off by default.
+    receipts: ${AI_EMAIL_RECEIPTS:false}
+    # The address shown in the footer of every email. Empty uses the mail login.
+    support: ${AI_SUPPORT_EMAIL:}
 
   # Paths the agent may never call, whoever asks: sign in and passwords, sessions and devices, every service's internal and
   # settings endpoints, webhooks and callbacks, test tokens. * is one part of a path, ** is anything.

@@ -243,6 +243,17 @@
       "description": "Email domains the agent may write to, separated by commas. Leave empty to allow any."
     },
     {
+      "name": "ai.email.receipts",
+      "type": "java.lang.Boolean",
+      "defaultValue": false,
+      "description": "Email the person a record after the agent moves money, deletes something or changes data for them."
+    },
+    {
+      "name": "ai.email.support",
+      "type": "java.lang.String",
+      "description": "The address shown in the footer of every email Premisave AI sends. Empty uses the mail login."
+    },
+    {
       "name": "ai.blocked-paths",
       "type": "java.lang.String",
       "description": "Paths the agent may never call, whoever asks. * is one part of a path and ** is anything.",

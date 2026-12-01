@@ -28,6 +28,7 @@ public class SettingsCatalog {
     public static final String TOOL_REPORTS = "ai.tool.reports";
     public static final String ALLOW_MONEY = "ai.allow-money";
     public static final String EMAIL_DOMAINS = "ai.email.allowed-domains";
+    public static final String EMAIL_RECEIPTS = "ai.email.receipts";
     public static final String TIMEZONE = "ai.timezone";
 
     private final Map<String, SettingDef> defs = new LinkedHashMap<>();
@@ -72,6 +73,7 @@ public class SettingsCatalog {
         add(SettingDef.flag(TOOL_REPORTS, "Create reports", t, "Lets the agent write reports (CSV, HTML, Markdown, JSON) the person can download.", "AI_TOOL_REPORTS"));
         add(SettingDef.flag(ALLOW_MONEY, "Move money", t, "When off, the agent refuses every call that moves money, even with approval.", "AI_ALLOW_MONEY"));
         add(SettingDef.text(EMAIL_DOMAINS, "Allowed email domains", t, "Comma separated, for example premisave.com,gmail.com. Empty allows any address.", "AI_EMAIL_ALLOWED_DOMAINS"));
+        add(SettingDef.flag(EMAIL_RECEIPTS, "Email receipts", t, "Sends the person an email record after the agent moves money, deletes something or changes data for them. Off by default.", "AI_EMAIL_RECEIPTS"));
         add(SettingDef.longText(BLOCKED_PATHS, "Blocked paths", t, "Paths the agent may never call, comma separated, with * and ** wildcards.", "AI_BLOCKED_PATHS"));
     }
 

@@ -156,6 +156,27 @@
     settings.filter(function (s) { return s.group === group; }).forEach(function (s) { box.appendChild(fieldRow(s, onChange)); });
   }
 
+  /* ---------- the test email ---------- */
+  function mailTest(box) {
+    var result = h('div', { class: 'result', role: 'status' });
+    var to = h('input', { type: 'text', placeholder: 'Your own address, or another', 'aria-label': 'Send the test email to' });
+    box.appendChild(h('div', { class: 'field' }, [
+      h('label', { text: 'Test email' }),
+      h('div', { class: 'fine', text: 'Sends the Premisave AI email template to an address, so a wrong mail login shows up here and not in the middle of a chat.' }),
+      h('div', { class: 'row' }, [to, h('button', { text: 'Send test email', onclick: function (e) {
+        e.target.disabled = true;
+        result.className = 'result';
+        result.textContent = 'Sending…';
+        var body = to.value.trim() ? { to: to.value.trim() } : {};
+        api('POST', '/admin/ai/email/test', body).then(function (d) {
+          result.className = 'result ' + (d.ok ? 'ok' : 'bad');
+          result.textContent = d.ok ? 'Sent to ' + d.to + '. Check the inbox (and spam).' : (d.error || 'It could not be sent.');
+        }).catch(C.fail).then(function () { e.target.disabled = false; });
+      } })]),
+      result
+    ]));
+  }
+
   /* ---------- audit tab ---------- */
   function auditTab(box) {
     box.textContent = '';
@@ -210,7 +231,7 @@
         m.body.appendChild(box);
         if (i === 0) providerTab(box, settings, function () { /* status refreshes when the dialog closes */ });
         else if (i === 1) groupTab(box, settings, 'Behaviour', function () {});
-        else if (i === 2) groupTab(box, settings, 'Tools and safety', function () {});
+        else if (i === 2) { groupTab(box, settings, 'Tools and safety', function () {}); mailTest(box); }
         else auditTab(box);
       }
       names.forEach(function (n, i) {
