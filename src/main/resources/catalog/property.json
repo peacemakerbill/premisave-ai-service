@@ -22,6 +22,9 @@
    "pathVariables": [
     "key"
    ],
+   "body": {
+    "type": "Map<String, Object>"
+   },
    "controller": "AdminSettingsController"
   },
   {
@@ -126,6 +129,7 @@
   {
    "method": "GET",
    "path": "/api/v1/inspections/created-by/{createdByUserId}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "createdByUserId"
    ],
@@ -155,6 +159,7 @@
   {
    "method": "GET",
    "path": "/api/v1/inspections/unit/{rentalUnitId}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "rentalUnitId"
    ],
@@ -171,6 +176,7 @@
   {
    "method": "POST",
    "path": "/api/v1/inspections/{id}/cancel",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
@@ -182,6 +188,21 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "CompleteInspectionRequest",
+    "fields": [
+     {
+      "name": "findings",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "recommendations",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "InspectionController"
   },
   {
@@ -266,6 +287,21 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "UpdateLeaseRequest",
+    "fields": [
+     {
+      "name": "endDate",
+      "type": "date",
+      "required": false
+     },
+     {
+      "name": "status",
+      "type": "LeaseStatus",
+      "required": false
+     }
+    ]
+   },
    "controller": "LeaseController"
   },
   {
@@ -347,6 +383,16 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "UpdateMaintenanceStatusRequest",
+    "fields": [
+     {
+      "name": "status",
+      "type": "MaintenanceStatus",
+      "required": true
+     }
+    ]
+   },
    "controller": "MaintenanceController"
   },
   {
@@ -446,6 +492,7 @@
   {
    "method": "GET",
    "path": "/api/v1/notices/bulk/{id}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
@@ -454,6 +501,7 @@
   {
    "method": "POST",
    "path": "/api/v1/notices/bulk/{id}/cancel",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
@@ -727,6 +775,36 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "UpdateOwnerRequest",
+    "fields": [
+     {
+      "name": "fullName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "email",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "address",
+      "type": "AddressRequest",
+      "required": false
+     },
+     {
+      "name": "bankDetails",
+      "type": "BankDetailsRequest",
+      "required": false
+     }
+    ]
+   },
    "controller": "OwnerController"
   },
   {
@@ -789,6 +867,7 @@
   {
    "method": "DELETE",
    "path": "/api/v1/properties/{id}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
@@ -805,9 +884,60 @@
   {
    "method": "PATCH",
    "path": "/api/v1/properties/{id}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "UpdatePropertyRequest",
+    "fields": [
+     {
+      "name": "title",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "isActive",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "propertyType",
+      "type": "PropertyType",
+      "required": false
+     },
+     {
+      "name": "address",
+      "type": "AddressRequest",
+      "required": false
+     },
+     {
+      "name": "latitude",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "longitude",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "registrationNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "registrationType",
+      "type": "RegistrationType",
+      "required": false
+     }
+    ]
+   },
    "controller": "PropertyController"
   },
   {
@@ -815,6 +945,13 @@
    "path": "/api/v1/properties/{id}/images",
    "pathVariables": [
     "id"
+   ],
+   "multipart": [
+    {
+     "name": "files",
+     "type": "file",
+     "required": true
+    }
    ],
    "controller": "PropertyImageController"
   },
@@ -1067,6 +1204,13 @@
    "pathVariables": [
     "leaseId"
    ],
+   "query": [
+    {
+     "name": "amount",
+     "type": "number",
+     "required": true
+    }
+   ],
    "controller": "SecurityDepositController"
   },
   {
@@ -1128,6 +1272,13 @@
    "pathVariables": [
     "rentalUnitId",
     "tenantId"
+   ],
+   "query": [
+    {
+     "name": "amount",
+     "type": "number",
+     "required": true
+    }
    ],
    "controller": "SecurityDepositController"
   },
@@ -1248,6 +1399,16 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "ReasonRequest",
+    "fields": [
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "TechnicianJobController"
   },
   {
@@ -1257,6 +1418,16 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "ReasonRequest",
+    "fields": [
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "TechnicianJobController"
   },
   {
@@ -1266,6 +1437,16 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "DoneRequest",
+    "fields": [
+     {
+      "name": "note",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "TechnicianJobController"
   },
   {
@@ -1274,6 +1455,21 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "OfferRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "TechnicianJobController"
   },
   {
@@ -1298,6 +1494,21 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "RateRequest",
+    "fields": [
+     {
+      "name": "stars",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "comment",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "TechnicianJobController"
   },
   {
@@ -1380,6 +1591,18 @@
    "path": "/api/v1/technicians/{userId}",
    "pathVariables": [
     "userId"
+   ],
+   "query": [
+    {
+     "name": "lat",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "lng",
+     "type": "number",
+     "required": false
+    }
    ],
    "controller": "TechnicianController"
   },
@@ -1498,6 +1721,41 @@
    "pathVariables": [
     "propertyId"
    ],
+   "body": {
+    "type": "RentalUnitRequest",
+    "fields": [
+     {
+      "name": "unitNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "floor",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rentAmount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "securityDeposit",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "depositRequired",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "status",
+      "type": "UnitStatus",
+      "required": false
+     }
+    ]
+   },
    "controller": "RentalUnitController"
   },
   {
@@ -1522,6 +1780,41 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "RentalUnitRequest",
+    "fields": [
+     {
+      "name": "unitNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "floor",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "rentAmount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "securityDeposit",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "depositRequired",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "status",
+      "type": "UnitStatus",
+      "required": false
+     }
+    ]
+   },
    "controller": "RentalUnitController"
   },
   {
@@ -1529,6 +1822,13 @@
    "path": "/api/v1/units/{id}/images",
    "pathVariables": [
     "id"
+   ],
+   "multipart": [
+    {
+     "name": "files",
+     "type": "file",
+     "required": true
+    }
    ],
    "controller": "PropertyImageController"
   },
@@ -1744,6 +2044,16 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "UpdateWorkOrderStatusRequest",
+    "fields": [
+     {
+      "name": "status",
+      "type": "WorkOrderStatus",
+      "required": true
+     }
+    ]
+   },
    "controller": "WorkOrderController"
   },
   {

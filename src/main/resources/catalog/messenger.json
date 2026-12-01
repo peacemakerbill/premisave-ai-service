@@ -22,6 +22,9 @@
    "pathVariables": [
     "key"
    ],
+   "body": {
+    "type": "Map<String, Object>"
+   },
    "controller": "AdminSettingsController"
   },
   {
@@ -50,6 +53,18 @@
    "summary": "Download or stream. Accepts either a Bearer token or the signed link found in a message (exp and sig query parameters). Supports HTTP Range, so audio and video can seek and large files can resume.",
    "pathVariables": [
     "attachmentId"
+   ],
+   "query": [
+    {
+     "name": "exp",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sig",
+     "type": "string",
+     "required": false
+    }
    ],
    "controller": "AttachmentController"
   },
@@ -184,6 +199,18 @@
    "pathVariables": [
     "recordingId"
    ],
+   "query": [
+    {
+     "name": "exp",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sig",
+     "type": "string",
+     "required": false
+    }
+   ],
    "controller": "CallController"
   },
   {
@@ -224,6 +251,16 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "InviteToCallRequest",
+    "fields": [
+     {
+      "name": "userIds",
+      "type": "List<String>",
+      "required": true
+     }
+    ]
+   },
    "controller": "CallController"
   },
   {
@@ -248,6 +285,16 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "CallLockRequest",
+    "fields": [
+     {
+      "name": "locked",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
    "controller": "CallController"
   },
   {
@@ -255,6 +302,14 @@
    "path": "/api/calls/{id}/messages",
    "pathVariables": [
     "id"
+   ],
+   "query": [
+    {
+     "name": "limit",
+     "type": "integer",
+     "required": false,
+     "default": "100"
+    }
    ],
    "controller": "CallController"
   },
@@ -264,6 +319,16 @@
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "CallChatRequest",
+    "fields": [
+     {
+      "name": "text",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "CallController"
   },
   {
@@ -299,6 +364,16 @@
     "id",
     "userId"
    ],
+   "body": {
+    "type": "CallRoleRequest",
+    "fields": [
+     {
+      "name": "role",
+      "type": "CallRole",
+      "required": true
+     }
+    ]
+   },
    "controller": "CallController"
   },
   {
@@ -445,6 +520,13 @@
    "pathVariables": [
     "groupId"
    ],
+   "query": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": true
+    }
+   ],
    "controller": "GroupController"
   },
   {
@@ -453,6 +535,9 @@
    "pathVariables": [
     "groupId"
    ],
+   "body": {
+    "type": "List<String>"
+   },
    "controller": "GroupController"
   },
   {
@@ -461,6 +546,9 @@
    "pathVariables": [
     "groupId"
    ],
+   "body": {
+    "type": "List<String>"
+   },
    "controller": "GroupController"
   },
   {
@@ -477,6 +565,13 @@
    "path": "/api/groups/{groupId}/description",
    "pathVariables": [
     "groupId"
+   ],
+   "query": [
+    {
+     "name": "description",
+     "type": "string",
+     "required": true
+    }
    ],
    "controller": "GroupController"
   },
@@ -503,6 +598,18 @@
    "pathVariables": [
     "groupId"
    ],
+   "query": [
+    {
+     "name": "expiresInHours",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "maxUses",
+     "type": "integer",
+     "required": false
+    }
+   ],
    "controller": "GroupInviteController"
   },
   {
@@ -510,6 +617,14 @@
    "path": "/api/groups/{groupId}/invite/qr",
    "pathVariables": [
     "groupId"
+   ],
+   "query": [
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false,
+     "default": "320"
+    }
    ],
    "controller": "GroupInviteController"
   },
@@ -519,6 +634,13 @@
    "pathVariables": [
     "groupId"
    ],
+   "query": [
+    {
+     "name": "newOwnerId",
+     "type": "string",
+     "required": false
+    }
+   ],
    "controller": "GroupController"
   },
   {
@@ -535,6 +657,13 @@
    "pathVariables": [
     "groupId"
    ],
+   "query": [
+    {
+     "name": "userId",
+     "type": "string",
+     "required": true
+    }
+   ],
    "controller": "GroupController"
   },
   {
@@ -543,6 +672,9 @@
    "pathVariables": [
     "groupId"
    ],
+   "body": {
+    "type": "List<String>"
+   },
    "controller": "GroupController"
   },
   {
@@ -551,6 +683,9 @@
    "pathVariables": [
     "groupId"
    ],
+   "body": {
+    "type": "List<String>"
+   },
    "controller": "GroupController"
   },
   {
@@ -568,6 +703,13 @@
    "pathVariables": [
     "groupId"
    ],
+   "query": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": true
+    }
+   ],
    "controller": "GroupController"
   },
   {
@@ -576,6 +718,13 @@
    "pathVariables": [
     "groupId"
    ],
+   "multipart": [
+    {
+     "name": "file",
+     "type": "file",
+     "required": true
+    }
+   ],
    "controller": "GroupController"
   },
   {
@@ -583,6 +732,13 @@
    "path": "/api/groups/{groupId}/transfer-admin",
    "pathVariables": [
     "groupId"
+   ],
+   "query": [
+    {
+     "name": "newAdminId",
+     "type": "string",
+     "required": true
+    }
    ],
    "controller": "GroupController"
   },
@@ -696,6 +852,20 @@
    "pathVariables": [
     "chatId"
    ],
+   "query": [
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false,
+     "default": "0"
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false,
+     "default": "50"
+    }
+   ],
    "controller": "MessageController"
   },
   {
@@ -725,6 +895,26 @@
    "pathVariables": [
     "messageId"
    ],
+   "body": {
+    "type": "EditMessageRequest",
+    "fields": [
+     {
+      "name": "content",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "mentionedUserIds",
+      "type": "List<String>",
+      "required": false
+     },
+     {
+      "name": "mentionAll",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
    "controller": "MessageController"
   },
   {
@@ -749,6 +939,16 @@
    "pathVariables": [
     "messageId"
    ],
+   "body": {
+    "type": "ReactionRequest",
+    "fields": [
+     {
+      "name": "emoji",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "MessageController"
   },
   {
@@ -756,6 +956,73 @@
    "path": "/api/messages/{messageId}/reply",
    "pathVariables": [
     "messageId"
+   ],
+   "query": [
+    {
+     "name": "chatId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "content",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "messageType",
+     "type": "MessageType",
+     "required": false
+    },
+    {
+     "name": "file",
+     "type": "MultipartFile",
+     "required": false
+    },
+    {
+     "name": "attachmentId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "mediaUrl",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fileName",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "fileSize",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "replyToMessageId",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "mentionedUserIds",
+     "type": "List<String>",
+     "required": false
+    },
+    {
+     "name": "mentionAll",
+     "type": "boolean",
+     "required": false
+    },
+    {
+     "name": "latitude",
+     "type": "number",
+     "required": false
+    },
+    {
+     "name": "longitude",
+     "type": "number",
+     "required": false
+    }
    ],
    "controller": "MessageController"
   },
@@ -1156,6 +1423,20 @@
    "pathVariables": [
     "userId"
    ],
+   "query": [
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false,
+     "default": "0"
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false,
+     "default": "20"
+    }
+   ],
    "controller": "StatusController"
   },
   {
@@ -1188,6 +1469,16 @@
    "pathVariables": [
     "statusId"
    ],
+   "body": {
+    "type": "StatusCommentRequest",
+    "fields": [
+     {
+      "name": "content",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "StatusController"
   },
   {
@@ -1237,6 +1528,16 @@
    "pathVariables": [
     "statusId"
    ],
+   "body": {
+    "type": "ReactionRequest",
+    "fields": [
+     {
+      "name": "emoji",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "StatusController"
   },
   {

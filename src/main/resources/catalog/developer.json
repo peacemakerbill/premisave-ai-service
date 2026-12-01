@@ -84,6 +84,36 @@
    "pathVariables": [
     "appId"
    ],
+   "body": {
+    "type": "UpdateAppRequest",
+    "fields": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "enabledMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "limits",
+      "type": "LimitsDto",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminAppController"
   },
   {
@@ -108,6 +138,16 @@
    "pathVariables": [
     "appId"
    ],
+   "body": {
+    "type": "CreateKeyRequest",
+    "fields": [
+     {
+      "name": "label",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminAppController"
   },
   {
@@ -134,6 +174,16 @@
    "pathVariables": [
     "appId"
    ],
+   "body": {
+    "type": "AdminOwnerRequest",
+    "fields": [
+     {
+      "name": "developerId",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "AdminAppController"
   },
   {
@@ -142,6 +192,21 @@
    "pathVariables": [
     "appId"
    ],
+   "body": {
+    "type": "AdminStatusRequest",
+    "fields": [
+     {
+      "name": "status",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminAppController"
   },
   {
@@ -298,6 +363,81 @@
    "pathVariables": [
     "developerId"
    ],
+   "body": {
+    "type": "UpdateProfileRequest",
+    "fields": [
+     {
+      "name": "firstName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "middleName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "lastName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "username",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "companyName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "addressLine1",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "addressLine2",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "city",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "stateOrRegion",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "postalCode",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "timezone",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "marketingOptIn",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminController"
   },
   {
@@ -305,6 +445,23 @@
    "path": "/api/v1/admin/developers/{developerId}/apps",
    "pathVariables": [
     "developerId"
+   ],
+   "query": [
+    {
+     "name": "environment",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
    ],
    "controller": "AdminController"
   },
@@ -340,6 +497,21 @@
    "pathVariables": [
     "developerId"
    ],
+   "body": {
+    "type": "AdminEmailRequest",
+    "fields": [
+     {
+      "name": "email",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "verified",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminController"
   },
   {
@@ -356,6 +528,16 @@
    "pathVariables": [
     "developerId"
    ],
+   "body": {
+    "type": "AdminRoleRequest",
+    "fields": [
+     {
+      "name": "role",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "AdminController"
   },
   {
@@ -372,6 +554,21 @@
    "pathVariables": [
     "developerId"
    ],
+   "body": {
+    "type": "AdminStatusRequest",
+    "fields": [
+     {
+      "name": "status",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminController"
   },
   {
@@ -552,6 +749,36 @@
    "pathVariables": [
     "appId"
    ],
+   "body": {
+    "type": "UpdateAppRequest",
+    "fields": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "enabledMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "limits",
+      "type": "LimitsDto",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AppController"
   },
   {
@@ -622,6 +849,16 @@
    "pathVariables": [
     "appId"
    ],
+   "body": {
+    "type": "ReasonRequest",
+    "fields": [
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AppController"
   },
   {
@@ -630,6 +867,16 @@
    "pathVariables": [
     "appId"
    ],
+   "body": {
+    "type": "TransferAppRequest",
+    "fields": [
+     {
+      "name": "toEmail",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "TransferController"
   },
   {
@@ -936,6 +1183,20 @@
    "pathVariables": [
     "businessId"
    ],
+   "query": [
+    {
+     "name": "type",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "multipart": [
+    {
+     "name": "file",
+     "type": "file",
+     "required": false
+    }
+   ],
    "controller": "BusinessApplicationController"
   },
   {
@@ -1042,6 +1303,26 @@
    "pathVariables": [
     "provider"
    ],
+   "body": {
+    "type": "SocialLoginRequest",
+    "fields": [
+     {
+      "name": "token",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "code",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "redirectUri",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "ConnectionsController"
   },
   {
@@ -1148,6 +1429,16 @@
    "pathVariables": [
     "transferId"
    ],
+   "body": {
+    "type": "ConfirmTransferRequest",
+    "fields": [
+     {
+      "name": "otp",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "TransferController"
   },
   {
@@ -1182,6 +1473,9 @@
    "pathVariables": [
     "key"
    ],
+   "body": {
+    "type": "Map<String, Object>"
+   },
    "controller": "PlatformController"
   }
  ]

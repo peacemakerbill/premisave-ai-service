@@ -6,6 +6,9 @@
   {
    "method": "POST",
    "path": "/",
+   "body": {
+    "type": "string"
+   },
    "controller": "MpesaCallbackController"
   },
   {
@@ -273,6 +276,16 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "DecisionRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminMerchantApplicationController"
   },
   {
@@ -291,6 +304,21 @@
     "applicationId",
     "documentId"
    ],
+   "body": {
+    "type": "DocumentVerdictRequest",
+    "fields": [
+     {
+      "name": "verdict",
+      "type": "DocumentVerdict",
+      "required": true
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminMerchantApplicationController"
   },
   {
@@ -299,6 +327,16 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "NoteRequest",
+    "fields": [
+     {
+      "name": "note",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "AdminMerchantApplicationController"
   },
   {
@@ -307,6 +345,16 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "DecisionRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminMerchantApplicationController"
   },
   {
@@ -315,6 +363,16 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "DecisionRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminMerchantApplicationController"
   },
   {
@@ -323,6 +381,21 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "ReturnApplicationRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "items",
+      "type": "List<ReturnItemRequest>",
+      "required": true
+     }
+    ]
+   },
    "controller": "AdminMerchantApplicationController"
   },
   {
@@ -349,6 +422,13 @@
    "pathVariables": [
     "depositId"
    ],
+   "query": [
+    {
+     "name": "reason",
+     "type": "string",
+     "required": true
+    }
+   ],
    "controller": "AdminReconciliationController"
   },
   {
@@ -366,6 +446,13 @@
    "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
    "pathVariables": [
     "disbursementId"
+   ],
+   "query": [
+    {
+     "name": "reason",
+     "type": "string",
+     "required": true
+    }
    ],
    "controller": "AdminReconciliationController"
   },
@@ -428,6 +515,13 @@
    "pathVariables": [
     "operationId"
    ],
+   "query": [
+    {
+     "name": "note",
+     "type": "string",
+     "required": false
+    }
+   ],
    "controller": "AdminReconciliationController"
   },
   {
@@ -436,6 +530,13 @@
    "access": "hasAnyRole('ADMIN', 'FINANCE', 'OPERATIONS')",
    "pathVariables": [
     "operationId"
+   ],
+   "query": [
+    {
+     "name": "reason",
+     "type": "string",
+     "required": true
+    }
    ],
    "controller": "AdminReconciliationController"
   },
@@ -464,6 +565,9 @@
    "pathVariables": [
     "key"
    ],
+   "body": {
+    "type": "Map<String, Object>"
+   },
    "controller": "AdminSettingsController"
   },
   {
@@ -873,6 +977,26 @@
    "pathVariables": [
     "userId"
    ],
+   "body": {
+    "type": "ManualAdjustmentRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminWalletController"
   },
   {
@@ -882,6 +1006,26 @@
    "pathVariables": [
     "userId"
    ],
+   "body": {
+    "type": "ManualAdjustmentRequest",
+    "fields": [
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "AdminWalletController"
   },
   {
@@ -1076,6 +1220,16 @@
    "pathVariables": [
     "disbursementId"
    ],
+   "body": {
+    "type": "NowPaymentsVerifyRequest",
+    "fields": [
+     {
+      "name": "verificationCode",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "DisbursementController"
   },
   {
@@ -1090,6 +1244,41 @@
    "pathVariables": [
     "appId"
    ],
+   "body": {
+    "type": "AppContextRequest",
+    "fields": [
+     {
+      "name": "merchantId",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "environment",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "status",
+      "type": "AppStatus",
+      "required": true
+     },
+     {
+      "name": "enabledMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "limits",
+      "type": "LimitsDto",
+      "required": false
+     },
+     {
+      "name": "version",
+      "type": "integer",
+      "required": true
+     }
+    ]
+   },
    "controller": "CommercialAppContextController"
   },
   {
@@ -1444,6 +1633,51 @@
    "pathVariables": [
     "merchantId"
    ],
+   "body": {
+    "type": "UpdateConfigRequest",
+    "fields": [
+     {
+      "name": "displayName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "defaultCurrency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "enabledMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "limits",
+      "type": "LimitsDto",
+      "required": false
+     },
+     {
+      "name": "feePlanId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "settlementDestinations",
+      "type": "List<SettlementDestinationDto>",
+      "required": false
+     },
+     {
+      "name": "requireBeneficiaryCheck",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "environment",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "CommercialMerchantController"
   },
   {
@@ -1452,6 +1686,26 @@
    "pathVariables": [
     "merchantId"
    ],
+   "body": {
+    "type": "ChangeStatusRequest",
+    "fields": [
+     {
+      "name": "environment",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "status",
+      "type": "MerchantStatus",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialMerchantController"
   },
   {
@@ -1500,6 +1754,16 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "DecisionRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialOnboardingStaffController"
   },
   {
@@ -1518,6 +1782,21 @@
     "applicationId",
     "documentId"
    ],
+   "body": {
+    "type": "DocumentVerdictRequest",
+    "fields": [
+     {
+      "name": "verdict",
+      "type": "DocumentVerdict",
+      "required": true
+     },
+     {
+      "name": "note",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialOnboardingStaffController"
   },
   {
@@ -1526,6 +1805,16 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "NoteRequest",
+    "fields": [
+     {
+      "name": "note",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "CommercialOnboardingStaffController"
   },
   {
@@ -1534,6 +1823,16 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "DecisionRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialOnboardingStaffController"
   },
   {
@@ -1542,6 +1841,16 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "DecisionRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialOnboardingStaffController"
   },
   {
@@ -1550,6 +1859,21 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "ReturnApplicationRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "items",
+      "type": "List<ReturnItemRequest>",
+      "required": true
+     }
+    ]
+   },
    "controller": "CommercialOnboardingStaffController"
   },
   {
@@ -1579,39 +1903,6 @@
     }
    ],
    "controller": "CommercialWalletLookupController"
-  },
-  {
-   "method": "GET",
-   "path": "/internal/commercial/v1/{env}",
-   "pathVariables": [
-    "env"
-   ],
-   "query": [
-    {
-     "name": "country",
-     "type": "string",
-     "required": false
-    },
-    {
-     "name": "currency",
-     "type": "string",
-     "required": false
-    },
-    {
-     "name": "direction",
-     "type": "string",
-     "required": false
-    }
-   ],
-   "controller": "CommercialCapabilityController"
-  },
-  {
-   "method": "POST",
-   "path": "/internal/commercial/v1/{env}",
-   "pathVariables": [
-    "env"
-   ],
-   "controller": "CommercialSandboxController"
   },
   {
    "method": "GET",
@@ -1804,6 +2095,36 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "RegistrationRequest",
+    "fields": [
+     {
+      "name": "type",
+      "type": "RegistrationType",
+      "required": false
+     },
+     {
+      "name": "url",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "eventTypes",
+      "type": "List<String>",
+      "required": false
+     },
+     {
+      "name": "onTimeout",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialEventController"
   },
   {
@@ -1813,6 +2134,21 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "RegistrationStatusRequest",
+    "fields": [
+     {
+      "name": "status",
+      "type": "RegistrationStatus",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialEventController"
   },
   {
@@ -1822,6 +2158,21 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "TestEventRequest",
+    "fields": [
+     {
+      "name": "eventType",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "registrationId",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialEventController"
   },
   {
@@ -1911,6 +2262,70 @@
    "controller": "CommercialCustomerController"
   },
   {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/customers/{customerId}/payment-methods",
+   "pathVariables": [
+    "env",
+    "customerId"
+   ],
+   "body": {
+    "type": "AddPaymentMethodRequest",
+    "fields": [
+     {
+      "name": "type",
+      "type": "MethodType",
+      "required": true
+     },
+     {
+      "name": "provider",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "returnUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "makeDefault",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "phoneNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "accountRef",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialCustomerController"
+  },
+  {
+   "method": "POST",
+   "path": "/internal/commercial/v1/{env}/customers/{customerId}/payment-methods/{paymentMethodId}/authorise",
+   "pathVariables": [
+    "env",
+    "customerId",
+    "paymentMethodId"
+   ],
+   "body": {
+    "type": "AuthorisePaymentMethodRequest",
+    "fields": [
+     {
+      "name": "outcome",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
+   "controller": "CommercialSandboxController"
+  },
+  {
    "method": "GET",
    "path": "/internal/commercial/v1/{env}/disputes",
    "pathVariables": [
@@ -1984,6 +2399,31 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "SubmitEvidenceRequest",
+    "fields": [
+     {
+      "name": "type",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "text",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "attachments",
+      "type": "List<Attachment>",
+      "required": false
+     },
+     {
+      "name": "submit",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialDisputeController"
   },
   {
@@ -1993,6 +2433,16 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "ResolveDisputeRequest",
+    "fields": [
+     {
+      "name": "outcome",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "CommercialSandboxController"
   },
   {
@@ -2059,6 +2509,21 @@
     "env",
     "eventId"
    ],
+   "body": {
+    "type": "ResendRequest",
+    "fields": [
+     {
+      "name": "registrationId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialEventController"
   },
   {
@@ -2068,6 +2533,16 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "RetryInvoiceRequest",
+    "fields": [
+     {
+      "name": "paymentMethodId",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialSubscriptionController"
   },
   {
@@ -2189,7 +2664,87 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "UpdatePaymentLinkRequest",
+    "fields": [
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "status",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "expiresAt",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "allowedMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "minAmount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "maxAmount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialPaymentLinkController"
+  },
+  {
+   "method": "GET",
+   "path": "/internal/commercial/v1/{env}/payment-methods",
+   "pathVariables": [
+    "env"
+   ],
+   "query": [
+    {
+     "name": "country",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "currency",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "direction",
+     "type": "string",
+     "required": false
+    }
+   ],
+   "controller": "CommercialCapabilityController"
   },
   {
    "method": "GET",
@@ -2357,6 +2912,26 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "SimulateRequest",
+    "fields": [
+     {
+      "name": "outcome",
+      "type": "TxStatus",
+      "required": true
+     },
+     {
+      "name": "resultCode",
+      "type": "ResultCode",
+      "required": false
+     },
+     {
+      "name": "delaySeconds",
+      "type": "integer",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialSandboxController"
   },
   {
@@ -2464,6 +3039,29 @@
     "env",
     "batchId"
    ],
+   "query": [
+    {
+     "name": "includeItems",
+     "type": "boolean",
+     "required": false,
+     "default": "false"
+    },
+    {
+     "name": "itemStatus",
+     "type": "string",
+     "required": false
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    }
+   ],
    "controller": "CommercialBulkPayoutController"
   },
   {
@@ -2515,6 +3113,26 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "SimulateRequest",
+    "fields": [
+     {
+      "name": "outcome",
+      "type": "TxStatus",
+      "required": true
+     },
+     {
+      "name": "resultCode",
+      "type": "ResultCode",
+      "required": false
+     },
+     {
+      "name": "delaySeconds",
+      "type": "integer",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialSandboxController"
   },
   {
@@ -2636,6 +3254,71 @@
     "env",
     "planId"
    ],
+   "body": {
+    "type": "UpdatePlanRequest",
+    "fields": [
+     {
+      "name": "name",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "status",
+      "type": "Plan.Status",
+      "required": false
+     },
+     {
+      "name": "allowedMethods",
+      "type": "Set<MethodType>",
+      "required": false
+     },
+     {
+      "name": "retryScheduleDays",
+      "type": "List<Integer>",
+      "required": false
+     },
+     {
+      "name": "onExhausted",
+      "type": "Plan.OnExhausted",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": false
+     },
+     {
+      "name": "currency",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "interval",
+      "type": "Plan.Interval",
+      "required": false
+     },
+     {
+      "name": "intervalCount",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "trialDays",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "setupFee",
+      "type": "number",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialPlanController"
   },
   {
@@ -2775,6 +3458,26 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "SimulateRequest",
+    "fields": [
+     {
+      "name": "outcome",
+      "type": "TxStatus",
+      "required": true
+     },
+     {
+      "name": "resultCode",
+      "type": "ResultCode",
+      "required": false
+     },
+     {
+      "name": "delaySeconds",
+      "type": "integer",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialSandboxController"
   },
   {
@@ -3142,6 +3845,36 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "UpdateSubscriptionRequest",
+    "fields": [
+     {
+      "name": "planId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "quantity",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "paymentMethodId",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "callbackUrl",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "metadata",
+      "type": "Map<String, String>",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialSubscriptionController"
   },
   {
@@ -3151,6 +3884,16 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "AdvanceClockRequest",
+    "fields": [
+     {
+      "name": "to",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "CommercialSandboxController"
   },
   {
@@ -3160,6 +3903,21 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "CancelSubscriptionRequest",
+    "fields": [
+     {
+      "name": "atPeriodEnd",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialSubscriptionController"
   },
   {
@@ -3168,6 +3926,28 @@
    "pathVariables": [
     "env",
     "id"
+   ],
+   "query": [
+    {
+     "name": "filters",
+     "type": "Map<String, String>",
+     "required": true
+    },
+    {
+     "name": "page",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "size",
+     "type": "integer",
+     "required": false
+    },
+    {
+     "name": "sort",
+     "type": "string",
+     "required": false
+    }
    ],
    "controller": "CommercialSubscriptionController"
   },
@@ -3178,6 +3958,21 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "PauseSubscriptionRequest",
+    "fields": [
+     {
+      "name": "resumeAt",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reason",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialSubscriptionController"
   },
   {
@@ -3187,6 +3982,16 @@
     "env",
     "id"
    ],
+   "body": {
+    "type": "ResumeSubscriptionRequest",
+    "fields": [
+     {
+      "name": "billNow",
+      "type": "boolean",
+      "required": false
+     }
+    ]
+   },
    "controller": "CommercialSubscriptionController"
   },
   {
@@ -3326,6 +4131,36 @@
    "pathVariables": [
     "holdReference"
    ],
+   "body": {
+    "type": "EscrowPayoutRequest",
+    "fields": [
+     {
+      "name": "recipientAccountNumber",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "required": true
+     },
+     {
+      "name": "description",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "reference",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "initiatedBy",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "InternalEscrowController"
   },
   {
@@ -4750,6 +5585,9 @@
    "pathVariables": [
     "userId"
    ],
+   "body": {
+    "type": "Map<String, Object>"
+   },
    "controller": "UserProfileController"
   },
   {
@@ -5026,6 +5864,31 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "UploadDocumentRequest",
+    "fields": [
+     {
+      "name": "type",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "fileName",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "contentType",
+      "type": "string",
+      "required": true
+     },
+     {
+      "name": "contentBase64",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "WalletMerchantApplicationController"
   },
   {
@@ -5060,6 +5923,106 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "OnboardingFormRequest",
+    "fields": [
+     {
+      "name": "businessType",
+      "type": "BusinessType",
+      "required": false
+     },
+     {
+      "name": "registeredName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "tradingName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "registrationNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "taxPin",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "country",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "city",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "physicalAddress",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "website",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "industry",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "businessDescription",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "expectedMonthlyVolumeUsd",
+      "type": "integer",
+      "required": false
+     },
+     {
+      "name": "contactName",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "contactEmail",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "contactPhone",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "directors",
+      "type": "List<DirectorDto>",
+      "required": false
+     },
+     {
+      "name": "walletAccountNumber",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "onBehalf",
+      "type": "boolean",
+      "required": false
+     },
+     {
+      "name": "applicantRole",
+      "type": "string",
+      "required": false
+     }
+    ]
+   },
    "controller": "WalletMerchantApplicationController"
   },
   {
@@ -5068,6 +6031,21 @@
    "pathVariables": [
     "applicationId"
    ],
+   "body": {
+    "type": "SubmitApplicationRequest",
+    "fields": [
+     {
+      "name": "message",
+      "type": "string",
+      "required": false
+     },
+     {
+      "name": "responses",
+      "type": "List<ItemResponse>",
+      "required": false
+     }
+    ]
+   },
    "controller": "WalletMerchantApplicationController"
   },
   {

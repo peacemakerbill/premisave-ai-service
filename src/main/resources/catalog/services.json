@@ -21,7 +21,7 @@
   "service": "wallet",
   "summary": "Wallets, deposits, withdrawals, transfers, payments, M-Pesa, cards, statements and finance administration.",
   "auth": "premisave",
-  "endpoints": 300
+  "endpoints": 301
  },
  {
   "service": "property",

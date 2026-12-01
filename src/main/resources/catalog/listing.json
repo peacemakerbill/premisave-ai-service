@@ -13,14 +13,23 @@
    "method": "POST",
    "path": "/admin/bookings/{id}/resolve-payment",
    "summary": "Settles a booking whose payment could not be confirmed, after checking wallet-service's history for reference \"booking-{id}\". paid=true confirms the booking; paid=false marks it failed and frees its dates.",
+   "access": "hasAnyRole('ADMIN', 'FINANCE')",
    "pathVariables": [
     "id"
+   ],
+   "query": [
+    {
+     "name": "paid",
+     "type": "boolean",
+     "required": true
+    }
    ],
    "controller": "AdminBookingController"
   },
   {
    "method": "POST",
    "path": "/admin/bookings/{id}/retry-payout",
+   "access": "hasAnyRole('ADMIN', 'FINANCE')",
    "pathVariables": [
     "id"
    ],
@@ -69,6 +78,7 @@
    "method": "DELETE",
    "path": "/admin/listings/{id}",
    "summary": "Soft delete a listing. ADMIN role only.",
+   "access": "hasRole('ADMIN')",
    "pathVariables": [
     "id"
    ],
@@ -78,6 +88,7 @@
    "method": "GET",
    "path": "/admin/listings/{id}",
    "summary": "Get a specific listing by ID. ADMIN and FINANCE roles allowed.",
+   "access": "hasAnyRole('ADMIN', 'FINANCE')",
    "pathVariables": [
     "id"
    ],
@@ -87,6 +98,7 @@
    "method": "PUT",
    "path": "/admin/listings/{id}/approve",
    "summary": "Approve a pending listing. ADMIN role only.",
+   "access": "hasRole('ADMIN')",
    "pathVariables": [
     "id"
    ],
@@ -96,6 +108,7 @@
    "method": "PUT",
    "path": "/admin/listings/{id}/archive",
    "summary": "Archive a listing. ADMIN role only.",
+   "access": "hasRole('ADMIN')",
    "pathVariables": [
     "id"
    ],
@@ -105,6 +118,7 @@
    "method": "DELETE",
    "path": "/admin/listings/{id}/hard-delete",
    "summary": "Permanently delete a listing. ADMIN role only.",
+   "access": "hasRole('ADMIN')",
    "pathVariables": [
     "id"
    ],
@@ -114,6 +128,7 @@
    "method": "PUT",
    "path": "/admin/listings/{id}/reject",
    "summary": "Reject a listing. ADMIN role only.",
+   "access": "hasRole('ADMIN')",
    "pathVariables": [
     "id"
    ],
@@ -123,6 +138,7 @@
    "method": "PUT",
    "path": "/admin/listings/{id}/restore",
    "summary": "Restore a soft-deleted listing. ADMIN role only.",
+   "access": "hasRole('ADMIN')",
    "pathVariables": [
     "id"
    ],
@@ -132,6 +148,7 @@
    "method": "PUT",
    "path": "/admin/listings/{id}/unarchive",
    "summary": "Unarchive a listing. ADMIN role only.",
+   "access": "hasRole('ADMIN')",
    "pathVariables": [
     "id"
    ],
@@ -156,6 +173,9 @@
    "pathVariables": [
     "key"
    ],
+   "body": {
+    "type": "Map<String, Object>"
+   },
    "controller": "AdminSettingsController"
   },
   {
@@ -221,6 +241,13 @@
    "pathVariables": [
     "id"
    ],
+   "query": [
+    {
+     "name": "reason",
+     "type": "string",
+     "required": false
+    }
+   ],
    "controller": "BookingController"
   },
   {
@@ -280,6 +307,13 @@
    "path": "/images/{fileId}",
    "pathVariables": [
     "fileId"
+   ],
+   "query": [
+    {
+     "name": "size",
+     "type": "string",
+     "required": false
+    }
    ],
    "controller": "ImageController"
   },
@@ -385,6 +419,13 @@
    "path": "/listings/owner/{ownerId}",
    "pathVariables": [
     "ownerId"
+   ],
+   "query": [
+    {
+     "name": "category",
+     "type": "ListingCategory",
+     "required": false
+    }
    ],
    "controller": "ListingController"
   },
@@ -494,6 +535,7 @@
   {
    "method": "DELETE",
    "path": "/listings/{id}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
@@ -510,14 +552,28 @@
   {
    "method": "PUT",
    "path": "/listings/{id}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
+   ],
+   "multipart": [
+    {
+     "name": "request",
+     "type": "ListingUpdateRequest",
+     "required": true
+    },
+    {
+     "name": "files",
+     "type": "List<MultipartFile>",
+     "required": false
+    }
    ],
    "controller": "ListingController"
   },
   {
    "method": "POST",
    "path": "/listings/{id}/archive",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
@@ -527,38 +583,77 @@
    "method": "POST",
    "path": "/listings/{id}/extend",
    "summary": "Extend an existing promotion. POST /listings/{id}/extend?days=7 Can be called even while the promotion is still active — days are added on top of the current end date.",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
+   ],
+   "query": [
+    {
+     "name": "days",
+     "type": "integer",
+     "required": true
+    }
    ],
    "controller": "ListingController"
   },
   {
    "method": "POST",
    "path": "/listings/{id}/images",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
+   ],
+   "multipart": [
+    {
+     "name": "files",
+     "type": "file",
+     "required": true
+    }
    ],
    "controller": "ListingController"
   },
   {
    "method": "PUT",
    "path": "/listings/{id}/images/cover",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "SetCoverImageRequest",
+    "fields": [
+     {
+      "name": "fileId",
+      "type": "string",
+      "required": true
+     }
+    ]
+   },
    "controller": "ListingController"
   },
   {
    "method": "PUT",
    "path": "/listings/{id}/images/order",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
+   "body": {
+    "type": "ReorderImagesRequest",
+    "fields": [
+     {
+      "name": "fileIds",
+      "type": "List<String>",
+      "required": true
+     }
+    ]
+   },
    "controller": "ListingController"
   },
   {
    "method": "DELETE",
    "path": "/listings/{id}/images/{fileId}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id",
     "fileId"
@@ -568,6 +663,7 @@
   {
    "method": "POST",
    "path": "/listings/{id}/unarchive",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "id"
    ],
@@ -620,6 +716,7 @@
   {
    "method": "DELETE",
    "path": "/listings/{listingId}/blocked-dates/{blockId}",
+   "access": "hasRole('HOME_OWNER')",
    "pathVariables": [
     "listingId",
     "blockId"

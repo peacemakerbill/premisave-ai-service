@@ -42,6 +42,17 @@ def join(a, b):
     return p if p.startswith('/') else '/' + p
 
 
+def brace_list(text):
+    """The text of a leading {...} array, up to the closing brace that is not inside a string."""
+    in_str = False
+    for k, ch in enumerate(text):
+        if ch == '"':
+            in_str = not in_str
+        elif ch == '}' and not in_str:
+            return text[:k]
+    return text
+
+
 def path_of(args):
     if not args:
         return ['']
@@ -51,9 +62,11 @@ def path_of(args):
     m = re.search(r'(?:value|path)\s*=\s*"([^"]*)"', args)
     if m:
         return [m.group(1)]
+    if args.lstrip().startswith('{'):      # an array of paths: {"/a", "/b"}
+        return strings(brace_list(args.lstrip())) or ['']
     first = args.split(',')[0]
     s = strings(first)
-    return s[:1] if s and 'method' not in first else ['']
+    return s[:1] if s and not re.search(r'\bmethod\s*=', first) else ['']
 
 
 def comment_before(lines, i):
@@ -171,6 +184,34 @@ def params(sig, types):
     return body, query, path, headers, parts
 
 
+def signature(lines, i):
+    """From the mapping annotation at line i to the brace that opens the method body. Braces inside a string (the {id} of a path)
+    or inside parentheses (an array of paths) do not count. Returns the line of that brace and the text before it."""
+    text, depth, in_str, j = '', 0, False, i
+    while j < len(lines):
+        line = lines[j]
+        k = 0
+        while k < len(line):
+            ch = line[k]
+            if in_str:
+                if ch == '\\':
+                    k += 1
+                elif ch == '"':
+                    in_str = False
+            elif ch == '"':
+                in_str = True
+            elif ch == '(':
+                depth += 1
+            elif ch == ')':
+                depth -= 1
+            elif ch == '{' and depth <= 0:
+                return j, text + ' ' + line[:k].strip()
+            k += 1
+        text += ' ' + line.strip()
+        j += 1
+    return j, text
+
+
 def scan(service, folder, summary, auth):
     repo = os.path.join(ROOT, folder)
     if not os.path.isdir(repo):
@@ -189,7 +230,7 @@ def scan(service, folder, summary, auth):
             cls = re.search(r'(?m)^\s*(?:public\s+)?(?:final\s+)?class\s+\w+', src)
             head = src[:cls.start()] if cls else ''
             cms = list(re.finditer(r'@RequestMapping\s*(?:\(([^)]*)\))?', head))
-            bases = path_of(cms[-1].group(1)) if cms else ['']
+            bases = path_of(cms[-1].group(1))[:1] if cms else ['']   # a controller on two prefixes: the first is the public one
             class_roles = re.search(r'@PreAuthorize\(\s*"([^"]*)"\s*\)\s*(?:@\w+(?:\([^)]*\))?\s*)*(?:public\s+)?class', src)
             for i, line in enumerate(lines):
                 m = MAPPING.search(line)
@@ -203,11 +244,7 @@ def scan(service, folder, summary, auth):
                     mm = re.search(r'RequestMethod\.(\w+)', args)
                     verb = mm.group(1) if mm else 'GET'
                 # the method signature: from the annotation line to the opening brace
-                j, sig = i, ''
-                while j < len(lines) and '{' not in lines[j]:
-                    sig += ' ' + lines[j].strip()
-                    j += 1
-                sig += ' ' + (lines[j].split('{')[0].strip() if j < len(lines) else '')
+                j, sig = signature(lines, i)
                 # annotations that sit between the mapping and the signature (e.g. @PreAuthorize) are part of the text above
                 window = ' '.join(l.strip() for l in lines[max(0, i - 4):j + 1])
                 role = re.search(r'@PreAuthorize\(\s*"([^"]*)"', window) or class_roles
@@ -263,4 +300,5 @@ def main():
     print('written to', OUT)
 
 
-main()
+if __name__ == '__main__':
+    main()

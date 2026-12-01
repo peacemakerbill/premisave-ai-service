@@ -42,6 +42,7 @@
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
 - [The endpoint catalogue](#the-endpoint-catalogue)
+- [Postman collections](#postman-collections)
 - [Testing](#testing)
 - [Project structure](#project-structure)
 - [Known gaps](#known-gaps)
@@ -77,7 +78,7 @@ An administrator picks the model: **Claude**, **DeepSeek** or **OpenAI (ChatGPT)
 - Knows the date: it asks the clock for "last month" or "this week" instead of guessing
 
 **Knows every service**
-- A catalogue of **913 endpoints** across the seven services, read from the controllers by `tool/scan_services.py`
+- A catalogue of **914 endpoints** across the seven services, read from the controllers by `tool/scan_services.py`
 - Three tools find and use them: `search_api` (by words, with synonyms), `describe_api` (fields and rules) and `call_api`. `list_services`, `service_status`, `who_am_i` and `current_time` round them out. The model never has to know a path by heart
 - Run the scanner again after a service gains endpoints. No code changes are needed
 
@@ -451,7 +452,23 @@ The agent finds endpoints in a catalogue built into the jar at `src/main/resourc
 python3 tool/scan_services.py /home/graham218/MyProjects/premisave
 ```
 
-Then rebuild, or write to another folder, set `AI_CATALOG_DIR` to it and press the reload button in the Services window (or `POST /admin/ai/catalog/reload`). The scan covers 913 endpoints today.
+Then rebuild, or write to another folder, set `AI_CATALOG_DIR` to it and press the reload button in the Services window (or `POST /admin/ai/catalog/reload`). The scan covers 914 endpoints today.
+
+<br/>
+
+## Postman collections
+
+Every repository has a `postman/` folder with a collection of its endpoints and a local environment, and the auth repository also has `premisave-backend.postman_collection.json`, the requests of every service in one collection. This service has them too: `postman/Premisave_AI_Service.postman_collection.json` and `postman/Premisave_AI_Local.postman_environment.json`.
+
+`tool/postman_sync.py` keeps them in step with the controllers, using the same reader as the catalogue. Run it with all the repositories next to this one:
+
+```bash
+python3 tool/postman_sync.py                 # shows what is missing
+python3 tool/postman_sync.py --write         # adds a request for every endpoint that has none
+python3 tool/postman_sync.py --write --prune # also removes requests whose endpoint no longer exists
+```
+
+A new request has a sample body built from the request class, its query parameters, and the token its access rule needs (`admin_token`, `finance_token` and so on, or none for a public endpoint). Requests that already exist are never changed, so the hand written ones keep their scripts and tests. A second run changes nothing. The tool's own tests run with `python3 -m unittest discover -s tool`.
 
 <br/>
 
@@ -484,11 +501,12 @@ premisave-ai-service/
     web/         the controllers
   src/main/resources/
     application.yml
-    catalog/     913 endpoints, one JSON file per service
+    catalog/     914 endpoints, one JSON file per service
     static/console/   the browser console
     templates/email/  the email layout and bodies, HTML and plain text
   src/test/java/ the tests
-  tool/          scan_services.py and the README picture generator
+  tool/          scan_services.py, postman_sync.py (with its tests) and the README picture generator
+  postman/       the collection and environment of this service
   docs/assets/   the pictures in this file
   deploy/        deploy notes and per environment values
   Dockerfile, docker/, docker-compose*.yml, .github/workflows/
