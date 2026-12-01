@@ -534,12 +534,15 @@
     list.forEach(function (m) { if (m.role === 'user') lastUser = m; });
     var keep = {};
     var nodes = [];
+    var fold = foldSteps(list);
     list.forEach(function (m) {
       var ctx = { busy: busy, last: last && last.id === m.id, lastUser: lastUser && lastUser.id === m.id, editing: S.editing === m.id };
+      var steps = fold[m.id];
       var sig = JSON.stringify([m.updatedAt, m.status, m.error, m.feedback, (m.content || '').length, m.editedAt,
-        (m.toolCalls || []).map(function (t) { return [t.id, t.status, t.result, (t.details || []).length]; }), ctx]);
+        (m.toolCalls || []).map(function (t) { return [t.id, t.status, t.result, (t.details || []).length]; }),
+        (steps || []).map(function (x) { return [x.c.id, x.c.status, x.c.result]; }), ctx]);
       var rec = drawn[m.id];
-      if (!rec || rec.sig !== sig) rec = drawn[m.id] = { sig: sig, node: buildMessage(m, ctx) };
+      if (!rec || rec.sig !== sig) rec = drawn[m.id] = { sig: sig, node: buildMessage(m, ctx, steps) };
       keep[m.id] = true;
       nodes.push(rec.node);
     });
@@ -579,8 +582,21 @@
 
   function act(label, fn, on) { return h('button', { class: 'act' + (on ? ' on' : ''), text: label, onclick: fn }); }
 
-  function buildMessage(m, ctx) {
-    return m.role === 'user' ? buildUser(m, ctx) : buildAssistant(m, ctx);
+  function buildMessage(m, ctx, steps) {
+    return m.role === 'user' ? buildUser(m, ctx) : buildAssistant(m, ctx, steps);
+  }
+
+  /* One model call makes one assistant message, so a single question can run through several of them. This gathers the
+     finished steps of every run of assistant messages into the first message of the run, so the whole turn shows one group
+     that opens and closes, as the steps do in Claude's own chat. Steps that wait for a yes stay with their own message. */
+  function foldSteps(list) {
+    var out = {}, run = null;
+    list.forEach(function (m) {
+      if (m.role !== 'assistant') { run = null; return; }
+      var own = (m.toolCalls || []).filter(function (c) { return c.status !== 'PENDING_APPROVAL'; }).map(function (c) { return { c: c, m: m }; });
+      if (!run) { run = own; out[m.id] = run; } else { Array.prototype.push.apply(run, own); out[m.id] = []; }
+    });
+    return out;
   }
 
   function buildUser(m, ctx) {
@@ -627,12 +643,44 @@
     }).then(function () { startPolling(); }).catch(function (e) { fail(e); reload(); });
   }
 
-  function toolCard(c, m) {
+  /* The steps of a turn in one row that opens and closes. Closed it says what happened in a line (and what is happening now
+     while a step runs). Open it lists every step as its full card, with the whole description. */
+  function stepsGroup(steps, key) {
+    var calls = steps.map(function (x) { return x.c; });
+    var running = calls.filter(function (c) { return c.status === 'RUNNING' || c.status === 'APPROVED'; });
+    var failed = calls.filter(function (c) { return c.status === 'ERROR'; }).length;
+    var declined = calls.filter(function (c) { return c.status === 'DENIED'; }).length;
+    var busy = running.length > 0;
+    var title = busy ? (running[running.length - 1].title || 'Working on it') + '…'
+      : [calls.length === 1 ? '1 step' : calls.length + ' steps', failed ? failed + ' failed' : '', declined ? declined + ' declined' : ''].filter(Boolean).join(', ');
+    var counts = {}, order = [];
+    calls.forEach(function (c) {
+      var t = c.title || 'Working on it';
+      if (!counts[t]) { counts[t] = 0; order.push(t); }
+      counts[t]++;
+    });
+    var outline = order.map(function (t) { return counts[t] > 1 ? t + ' (' + counts[t] + ' times)' : t; }).join(' · ');
+    var d = h('details', { class: 'steps' + (failed ? ' failed' : '') + (busy ? ' busy' : ''), 'data-id': key });
+    if (S.open[key]) d.setAttribute('open', '');
+    d.addEventListener('toggle', function () { S.open[key] = d.open; });
+    d.appendChild(h('summary', {}, [
+      busy ? h('span', { class: 'spin' }) : h('span', { class: 'mark', text: failed ? '!' : '✓' }),
+      h('span', { class: 'steps-text' }, [h('b', { text: title }), h('span', { class: 'steps-outline', text: outline })]),
+      h('span', { class: 'chev', 'aria-hidden': 'true' })
+    ]));
+    var body = h('div', { class: 'steps-body' });
+    steps.forEach(function (x) { body.appendChild(toolCard(x.c, x.m, true)); });
+    d.appendChild(body);
+    return d;
+  }
+
+  function toolCard(c, m, inGroup) {
     var pending = c.status === 'PENDING_APPROVAL';
     var risk = String(c.risk || '');
     var money = risk === 'MONEY';
     var d = h('details', { class: 'tool' + (pending ? ' pending' : '') + (money ? ' money' : ''), 'data-id': c.id });
-    if (pending || S.open[c.id]) d.setAttribute('open', '');
+    // Inside the group a card is open until the person closes it, so its description shows in full.
+    if (pending || (inGroup ? S.open[c.id] !== false : S.open[c.id])) d.setAttribute('open', '');
     d.addEventListener('toggle', function () { S.open[c.id] = d.open; });
     var head = h('summary', {}, [
       c.status === 'RUNNING' ? h('span', { class: 'spin' }) : null,
@@ -673,14 +721,20 @@
     ]);
   }
 
-  function buildAssistant(m, ctx) {
+  function buildAssistant(m, ctx, steps) {
+    var calls = m.toolCalls || [];
+    var pend = calls.filter(function (c) { return c.status === 'PENDING_APPROVAL'; });
+    if (!steps) steps = calls.filter(function (c) { return c.status !== 'PENDING_APPROVAL'; }).map(function (c) { return { c: c, m: m }; });
+    // A message whose steps were folded into an earlier one of its turn has nothing left to show.
+    if (!(m.content || '').trim() && !(m.error || m.status === 'error') && !pend.length && !steps.length && !calls.some(function (c) { return c.report; })) {
+      return h('div', { class: 'msg gone', 'data-id': m.id });
+    }
     var bubble = h('div', { class: 'bubble' });
     if ((m.content || '').trim()) bubble.appendChild(h('div', { class: 'md', html: window.Md.render(m.content) }));
-    var calls = m.toolCalls || [];
-    if (calls.length) {
+    if (steps.length || pend.length) {
       var wrap = h('div', { class: 'tools' });
-      var pend = calls.filter(function (c) { return c.status === 'PENDING_APPROVAL'; });
-      calls.forEach(function (c) { wrap.appendChild(toolCard(c, m)); });
+      if (steps.length) wrap.appendChild(stepsGroup(steps, 'g:' + m.id));
+      pend.forEach(function (c) { wrap.appendChild(toolCard(c, m)); });
       if (pend.length > 1) {
         var all = function (yes) { var o = {}; pend.forEach(function (c) { o[c.id] = yes; }); decide(m, o); };
         wrap.appendChild(h('div', { class: 'all-bar' }, [pend.length + ' waiting',
@@ -688,20 +742,23 @@
           h('button', { class: 'primary', text: 'Approve all', onclick: function () { all(true); } })]));
       }
       bubble.appendChild(wrap);
-      calls.forEach(function (c) {
-        if (c.report) {
-          var rc = reportCard(c);
-          if (rc) bubble.appendChild(h('div', { class: 'tools' }, [rc]));
-        }
-      });
     }
+    calls.forEach(function (c) {
+      if (c.report) {
+        var rc = reportCard(c);
+        if (rc) bubble.appendChild(h('div', { class: 'tools' }, [rc]));
+      }
+    });
     if (m.error || m.status === 'error') bubble.appendChild(h('div', { class: 'err-card', text: m.error || 'Something went wrong.' }));
     var meta = h('div', { class: 'meta' }, [fmtTime(m.createdAt)]);
     if ((m.content || '').trim()) meta.appendChild(act('Copy', function () {
       try { navigator.clipboard.writeText(m.content).then(function () { toast('Copied'); }, function () { toast('Copy failed', true); }); } catch (e) { toast('Copy failed', true); }
     }));
-    meta.appendChild(act('Helpful', function () { sendFeedback(m, m.feedback === 'UP' ? '' : 'UP'); }, m.feedback === 'UP'));
-    meta.appendChild(act('Not helpful', function () { sendFeedback(m, m.feedback === 'DOWN' ? '' : 'DOWN'); }, m.feedback === 'DOWN'));
+    // Only an answer in words is rated. A message that holds nothing but steps has nothing to rate.
+    if ((m.content || '').trim()) {
+      meta.appendChild(act('Helpful', function () { sendFeedback(m, m.feedback === 'UP' ? '' : 'UP'); }, m.feedback === 'UP'));
+      meta.appendChild(act('Not helpful', function () { sendFeedback(m, m.feedback === 'DOWN' ? '' : 'DOWN'); }, m.feedback === 'DOWN'));
+    }
     if (ctx.last && !ctx.busy) meta.appendChild(act('Ask again', regenerate));
     bubble.appendChild(meta);
     return h('div', { class: 'msg assistant', 'data-id': m.id }, [h('img', { class: 'avatar', src: 'icon.svg', alt: '' }), bubble]);

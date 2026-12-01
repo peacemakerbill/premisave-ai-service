@@ -168,6 +168,23 @@ label input, label textarea, label select { margin-top: 5px; font-weight: 400; }
 .pill.pending_approval { background: var(--accent-soft); color: var(--accent); }
 .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line2); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* the steps of a turn, folded into one row that opens and closes */
+.msg.gone { display: none; }
+.steps { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-s); overflow: hidden; }
+.steps > summary { display: flex; gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; list-style: none; font-size: 13.5px; }
+.steps > summary::-webkit-details-marker { display: none; }
+.steps > summary:hover { background: var(--accent-soft); }
+.steps .mark { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--good-soft); color: var(--good); }
+.steps.failed .mark { background: var(--bad-soft); color: var(--bad); }
+.steps-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.steps-text b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps-outline { font-size: 12px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps[open] .steps-outline { display: none; }
+.steps .chev { width: 8px; height: 8px; flex: none; margin: 0 4px 3px 0; border-right: 2px solid var(--ink3); border-bottom: 2px solid var(--ink3); transform: rotate(45deg); transition: transform .18s ease; }
+.steps[open] .chev { transform: rotate(225deg); margin-bottom: 0; margin-top: 3px; }
+.steps-body { display: grid; gap: 8px; padding: 0 10px 10px; }
+.steps-body .tool .what { white-space: normal; overflow: visible; text-overflow: clip; }
+@media (prefers-reduced-motion: reduce) { .steps .chev { transition: none; } }
 .tool-body { border-top: 1px solid var(--line); padding: 8px 11px 10px; display: grid; gap: 8px; }
 .tool-body .facts { display: grid; gap: 3px; font-size: 13px; }
 .tool-body .fact .k { color: var(--ink3); }
