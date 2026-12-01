@@ -25,7 +25,6 @@ public final class HtmlClean {
     private static final Pattern HREF = Pattern.compile("(?is)\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
     private static final Pattern URL = Pattern.compile("https?://[^\\s<>\"']+");
 
-    private static final String FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
     /** Inline styles, because many mail apps ignore a style sheet. The colours of text and links come from the surrounding card and from the lnk class. */
     private static final Map<String, String> STYLE = Map.ofEntries(
             Map.entry("p", "margin:0 0 14px;"),
