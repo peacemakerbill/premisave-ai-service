@@ -6,6 +6,8 @@ Requests for every endpoint of the AI service, and the environment that goes wit
 |---|---|
 | `Premisave_AI_Service.postman_collection.json` | The requests of the AI service |
 | `Premisave_AI_Local.postman_environment.json` | Its local environment |
+| `premisave-backend.postman_collection.json` | Every service in one collection, including the wallet commercial API |
+| `premisave-local.postman_environment.json` | The environment of that collection |
 
 ## Use
 

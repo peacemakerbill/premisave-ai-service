@@ -525,7 +525,7 @@ Then rebuild, or write to another folder, set `AI_CATALOG_DIR` to it and press t
 
 ## Postman collections
 
-Every repository has a `postman/` folder with a collection of its endpoints and a local environment, and the auth repository also has `premisave-backend.postman_collection.json`, the requests of every service in one collection. This service has them too: `postman/Premisave_AI_Service.postman_collection.json` and `postman/Premisave_AI_Local.postman_environment.json`.
+Every repository has a `postman/` folder with a collection of its endpoints and a local environment. The same folder in all nine repositories (the eight services and the Flutter app) also holds `premisave-backend.postman_collection.json` and `premisave-local.postman_environment.json`: the requests of every service in one collection, including the wallet commercial API, with the environment that goes with it. This service has its own too: `postman/Premisave_AI_Service.postman_collection.json` and `postman/Premisave_AI_Local.postman_environment.json`.
 
 `tool/postman_sync.py` keeps them in step with the controllers, using the same reader as the catalogue. Run it with all the repositories next to this one:
 
@@ -535,7 +535,21 @@ python3 tool/postman_sync.py --write         # adds a request for every endpoint
 python3 tool/postman_sync.py --write --prune # also removes requests whose endpoint no longer exists
 ```
 
+The tool also writes the all-services collection and its environment into every repository's `postman/` folder, so each repository carries the complete set. A second run changes nothing.
+
 A new request has a sample body built from the request class, its query parameters, and the token its access rule needs (`admin_token`, `finance_token` and so on, or none for a public endpoint). Requests that already exist are never changed, so the hand written ones keep their scripts and tests. A second run changes nothing. The tool's own tests run with `python3 -m unittest discover -s tool`.
+
+### The test consoles
+
+Every service has a test console in its `test-client/` folder. `tool/console_sync.py` gives each of them two pages from one shared module (`tool/console-kit/kit.js`): **Admin settings** (every setting of the service with its value in force, where it comes from, and save or "use .env value"; the developer console offers the portal switch, and the C2B console has none because that service has no runtime settings) and **Every request** (the requests of the service's Postman collection, listed, editable and sendable with the console's own sign in). The messenger console also gets the twelve themes and eight fonts of the other consoles, under Appearance in its menu.
+
+The module, the request list and a small adapter (`tool/console-kit/adapters/`) sit in the console's html between marker comments, so after the collections change you refresh every console with:
+
+```bash
+python3 tool/postman_sync.py --write
+python3 tool/console_sync.py                 # shows what would change
+python3 tool/console_sync.py --write         # refreshes the request lists inside the consoles
+```
 
 <br/>
 
@@ -574,7 +588,7 @@ premisave-ai-service/
     static/console/   the browser console
     templates/email/  the email layout and bodies, HTML and plain text
   src/test/java/ the tests
-  tool/          scan_services.py, postman_sync.py (with its tests) and the README picture generator
+  tool/          scan_services.py, postman_sync.py (with its tests), console_sync.py with console-kit/, and the README picture generator
   postman/       the collection and environment of this service
   docs/assets/   the pictures in this file
   deploy/        deploy notes and per environment values

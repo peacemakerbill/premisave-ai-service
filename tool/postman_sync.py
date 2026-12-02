@@ -26,6 +26,10 @@ Files, in each repository's postman/ folder:
   premisave-local.postman_environment.json              (auth repository) the environment of that collection
   Premisave_Commercial_API.postman_collection.json      (wallet repository) the merchant and PSP API
 
+The collection of every service, premisave-backend, also holds the commercial API (folder "Wallet Commercial API"). Its two files,
+premisave-backend.postman_collection.json and premisave-local.postman_environment.json, are kept in the postman/ folder of every
+repository (the services, the AI service and the Flutter app), so each repository carries the complete set.
+
 Run it again after a service gains or loses endpoints. It is safe to run twice: the second run changes nothing.
 """
 import copy, json, os, re, sys, uuid
@@ -63,6 +67,8 @@ ROLE_TOKENS = {'ADMIN': 'admin_token', 'FINANCE': 'finance_token', 'OPERATIONS':
 SECRET_NAME = re.compile(r'(token|password|secret|signature|hmac|api_?key|otp)', re.I)
 COMBINED_FILE = 'premisave-backend.postman_collection.json'
 COMBINED_ENV = 'premisave-local.postman_environment.json'
+COMMERCIAL_FOLDER = 'Wallet Commercial API'
+EXTRA_REPOS = ['premisave_flutter_frontend']   # repositories without a service that carry the complete collection as well
 REPORT = []
 
 
@@ -597,7 +603,7 @@ def sync_environment(path, name, doc, defaults, base_values, label, fixes=None):
     for n in list(base_values) + referenced_variables(doc):
         if n in have:
             continue
-        value = base_values.get(n, defaults.get(n, {}).get('value', ''))
+        value = base_values.get(n, defaults.get(n, {}).get('value', collection_variables(doc).get(n, '')))
         secret = bool(SECRET_NAME.search(n)) and not n.endswith('_email') and 'url' not in n
         env['values'].append({'key': n, 'value': '' if secret else value, 'type': 'secret' if secret else 'default', 'enabled': True})
         have[n] = env['values'][-1]
@@ -785,8 +791,25 @@ def main():
     # ---- the collection of every service, in the auth repository
     if combined is not None and scans['auth'] is not None:
         order = [k for k in ('auth', 'listing', 'property', 'messenger', 'wallet', 'c2b', 'developer', 'ai') if scans[k] is not None]
-        cvars = collection_variables(combined)
         have = {v['key'] for v in combined.get('variable', [])}
+        commercial_doc = made.get(('wallet', True))
+        if commercial_doc is not None and 'wallet' in order:
+            section = sections.get(COMMERCIAL_FOLDER)
+            if section is None:
+                section = {'name': COMMERCIAL_FOLDER,
+                           'description': 'The merchant and payment provider API of the wallet service (merchants, payments, payouts, subscriptions). '
+                                          'It is called by the developer service, so these requests carry the internal api key and the app headers '
+                                          'instead of the user token, and they are signed when signing_secret is set.',
+                           'auth': {'type': 'noauth'}, 'event': copy.deepcopy(commercial_doc.get('event', [])),
+                           'item': copy.deepcopy(commercial_doc['item'])}
+                combined['item'].append(section)
+                sections[COMMERCIAL_FOLDER] = section
+                for v in commercial_doc.get('variable', []):
+                    if v['key'] not in have:
+                        combined.setdefault('variable', []).append(copy.deepcopy(v))
+                        have.add(v['key'])
+                say(f'  combined: new folder {COMMERCIAL_FOLDER}')
+        cvars = collection_variables(combined)
         all_added, all_stale = [], []
         for key in order:
             cfg = SERVICES[key]
@@ -808,6 +831,13 @@ def main():
                 prune_items(section['item'], doomed)
             all_added += [(cfg['folder'],) + (t, r) for t, r in added]
             all_stale += [(cfg['folder'],) + (t, i) for t, i in stale]
+        if COMMERCIAL_FOLDER in sections:
+            section = sections[COMMERCIAL_FOLDER]
+            added, stale = run_sync('wallet', section['item'], dict(collection_variables(combined)), False, True)
+            if PRUNE and stale:
+                prune_items(section['item'], {id(it) for _, it in stale})
+            all_added += [(COMMERCIAL_FOLDER,) + (t, r) for t, r in added]
+            all_stale += [(COMMERCIAL_FOLDER,) + (t, i) for t, i in stale]
         for n in referenced_variables({'item': combined['item']}):
             if n not in have:
                 combined.setdefault('variable', []).append({'key': n, 'value': defaults.get(n, {}).get('value', ''), 'type': 'string'})
@@ -825,7 +855,50 @@ def main():
             say(f"  + premisave-backend: {folder} / {' / '.join(trail)} / {r['name']}   [{r['request']['method']} {r['request']['url']['raw'].split('?')[0]}]")
         for folder, trail, i in all_stale:
             say(f"  {'- removed' if PRUNE else '?'} premisave-backend: {folder} / {' / '.join(trail)} / {i['name']}   [{i['request']['method']} {raw_url(i['request'])}]")
-        sync_environment(os.path.join(postman_dir('auth'), COMBINED_ENV), 'Premisave Local', combined, defaults, {}, 'premisave-backend', PORT_FIXES)
+        combined_env = sync_environment(os.path.join(postman_dir('auth'), COMBINED_ENV), 'Premisave Local', combined, defaults, {}, 'premisave-backend', PORT_FIXES)
+        spread(combined, cindent, combined_env, postman_dir, order)
+
+
+def spread(combined, indent, env, postman_dir, order):
+    """Puts the collection of every service, and its environment, into the postman folder of every other repository."""
+    homes = {k: postman_dir(k) for k in order if k != 'auth'}
+    for repo in EXTRA_REPOS:
+        if os.path.isdir(os.path.join(ROOT, repo)):
+            homes[repo] = os.path.join(ROOT, repo, 'postman')
+    for name, home in homes.items():
+        for fname, doc in ((COMBINED_FILE, combined), (COMBINED_ENV, env)):
+            if write_json(os.path.join(home, fname), doc, indent):
+                CHANGED.append(os.path.join(home, fname))
+                say(f'  {name}: {fname} brought up to date')
+        readme = os.path.join(home, 'README.md')
+        rows = [(COMBINED_FILE, 'Every service in one collection, including the wallet commercial API'),
+                (COMBINED_ENV, 'The environment of that collection')]
+        text = open(readme, encoding='utf-8').read() if os.path.isfile(readme) else None
+        if text is None:
+            body = ['# Postman', '', 'The requests of every Premisave microservice in one collection, and the environment that goes with them.', '',
+                    '| File | What it is |', '|---|---|'] + [f'| `{f}` | {w} |' for f, w in rows] + [
+                    '', '## Use', '',
+                    '1. In Postman choose Import and select the collection and its environment.',
+                    '2. Select the **Premisave Local** environment and fill in `email` and `password`. The collection description lists the port of every service.',
+                    '3. Run **Auth Service > Authentication > Sign in (email and password)**. The script saves `token`; every request uses it.', '',
+                    '## Keeping it up to date', '',
+                    'Run this in the AI service repository, with all the repositories next to it:', '',
+                    '```', 'python3 tool/postman_sync.py            # shows what is missing', 'python3 tool/postman_sync.py --write    # adds a request for every endpoint that has none and refreshes the copies', '```']
+            new = '\n'.join(body) + '\n'
+        elif COMBINED_FILE in text:
+            continue
+        else:
+            lines = text.split('\n')
+            last = max((i for i, l in enumerate(lines) if l.startswith('| `')), default=None)
+            if last is None:
+                continue
+            lines[last + 1:last + 1] = [f'| `{f}` | {w} |' for f, w in rows]
+            new = '\n'.join(lines)
+        if WRITE:
+            with open(readme, 'w', encoding='utf-8') as fh:
+                fh.write(new)
+        CHANGED.append(readme)
+        say(f'  {name}: postman/README.md lists the complete collection')
 
 
 if __name__ == '__main__':

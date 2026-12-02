@@ -161,5 +161,25 @@ class SyncTest(unittest.TestCase):
         self.assertEqual({'email': 'user@example.com', 'amount': 100, 'phoneNumber': '254712345678', 'paid': False}, value)
 
 
+class SpreadTest(unittest.TestCase):
+    def test_every_repository_gets_the_collection_and_a_readme_row_once(self):
+        root = tempfile.mkdtemp()
+        for repo in ('premisave-listing-service', 'premisave_flutter_frontend'):
+            os.makedirs(os.path.join(root, repo))
+        os.makedirs(os.path.join(root, 'premisave-listing-service', 'postman'))
+        with open(os.path.join(root, 'premisave-listing-service', 'postman', 'README.md'), 'w') as fh:
+            fh.write('# Postman\n\n| File | What it is |\n|---|---|\n| `a.json` | A |\n\n## Use\n')
+        ps.ROOT, ps.WRITE = root, True
+        ps.CHANGED.clear()
+        postman_dir = lambda k: os.path.join(root, 'premisave-listing-service', 'postman')
+        for _ in range(2):
+            ps.spread({'info': {'name': 'x'}, 'item': []}, 2, {'values': []}, postman_dir, ['auth', 'listing'])
+        text = open(os.path.join(root, 'premisave-listing-service', 'postman', 'README.md')).read()
+        self.assertEqual(1, text.count(ps.COMBINED_FILE))
+        self.assertTrue(os.path.isfile(os.path.join(root, 'premisave_flutter_frontend', 'postman', ps.COMBINED_FILE)))
+        self.assertTrue(os.path.isfile(os.path.join(root, 'premisave_flutter_frontend', 'postman', 'README.md')))
+        ps.WRITE = False
+
+
 if __name__ == '__main__':
     unittest.main()
