@@ -1,0 +1,28 @@
+{
+  "name": "premisave-ai-service",
+  "description": "The AI agent for the whole platform (Claude, DeepSeek or OpenAI).",
+  "repository": "https://github.com/peacemakerbill/premisave-ai-service",
+  "stack": "container",
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "env": {
+    "MONGODB_URI": {
+      "description": "MongoDB connection string, for example from MongoDB Atlas. Use a database of its own."
+    },
+    "JWT_SECRET": {
+      "description": "The same value as the auth service, or its tokens are refused. openssl rand -base64 32"
+    },
+    "DEVELOPER_JWT_SECRET": {
+      "description": "Signs developer portal tokens, at least 32 characters. openssl rand -base64 32",
+      "generator": "secret"
+    },
+    "AI_ENCRYPTION_KEY": {
+      "description": "Encrypts provider keys saved from the admin dashboard. Long and random; keep it.",
+      "generator": "secret"
+    }
+  }
+}

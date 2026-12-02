@@ -588,10 +588,10 @@ premisave-ai-service/
     static/console/   the browser console
     templates/email/  the email layout and bodies, HTML and plain text
   src/test/java/ the tests
-  tool/          scan_services.py, postman_sync.py (with its tests), console_sync.py with console-kit/, and the README picture generator
+  tool/          scan_services.py, postman_sync.py (with its tests), console_sync.py with console-kit/, deploy_sync.py (with its tests), and the README picture generator
   postman/       the collection and environment of this service
   docs/assets/   the pictures in this file
-  deploy/        deploy notes and per environment values
+  deploy/        deploy notes and per environment values; deploy/platform/ runs every service together on Coolify
   Dockerfile, docker/, docker-compose*.yml, .github/workflows/
 ```
 
@@ -606,6 +606,16 @@ premisave-ai-service/
 - The service has not been run against real model providers or the live Premisave services from the build environment that produced it. Press Test connection in Admin, then try a read first.
 
 <br/>
+
+<!-- deploy-kit:begin -->
+## Deploy
+
+Runs the same way on Coolify (self hosted), Docker Compose, Render, Heroku, Fly.io and Railway. The step by step guide is [deploy/README.md](deploy/README.md); every setting is in [deploy/env/production.env.example](deploy/env/production.env.example). All eight Premisave services, with MongoDB, Redis and RabbitMQ, run together on Coolify from [deploy/platform](deploy/platform/README.md) in this repository.
+
+```bash
+docker compose up --build        # local
+```
+<!-- deploy-kit:end -->
 
 ## Contributing
 
