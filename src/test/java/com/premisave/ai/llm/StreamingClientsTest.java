@@ -33,16 +33,10 @@ class StreamingClientsTest {
 
     private static final class Words implements Llm.Sink {
         final List<String> pieces = new ArrayList<>();
-        int resets;
 
         @Override
         public void text(String delta) {
             pieces.add(delta);
-        }
-
-        @Override
-        public void reset() {
-            resets++;
         }
 
         String all() {
